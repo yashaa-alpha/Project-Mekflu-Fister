@@ -1,0 +1,811 @@
+% =====================================================================
+% Modeling the Effect of Height Difference and Tube Radius on Flow Rate
+% and Drop Frequency in a Gravity-Fed Infusion System
+% Two-column journal format. Compiler: pdfLaTeX (Overleaf default).
+% All figures are drawn with TikZ/pgfplots (no uploads required).
+% =====================================================================
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=1.8cm,right=1.8cm,columnsep=0.7cm]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textit{Applied Physics Project -- Fluid Mechanics}}
+\fancyhead[R]{\footnotesize Flow Rate and Drop Frequency in Gravity Infusion}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!50!black},
+  numbers=left,numberstyle=\tiny\color{gray},numbersep=4pt,
+  breaklines=true,frame=single,rulecolor=\color{gray!50},
+  showstringspaces=false,columns=fullflexible,keepspaces=true
+}
+
+\newcommand{\dd}{\,\mathrm{d}}
+
+% ---------------------------------------------------------------------
+\begin{document}
+
+\twocolumn[{
+\begin{center}
+{\LARGE\bfseries Modeling the Effect of Height Difference and Inner Tube Radius on Flow Rate and Drop Frequency in a Gravity-Fed Infusion System\par}
+\vspace{0.8em}
+{\large Ryanil Mahbubi$^{1}$, Leandra Fawwaz Himaseta$^{1}$\par}
+\vspace{0.3em}
+{\small $^{1}$Department of Instrumentation Engineering, Faculty of Vocational Studies, Institut Teknologi Sepuluh Nopember, Indonesia\par}
+{\small Student ID (NRP): Ryanil Mahbubi 2042261038; Leandra Fawwaz Himaseta 2042261091\par}
+{\small Supervisor: Ahmad Radhy, S.Si., M.Si.\par}
+{\small Correspondence: \texttt{ryanilmahbubii@gmail.com}\par}
+\vspace{0.3em}
+{\small Applied Physics, Class C -- Fluid Mechanics Project, 12 December 2026\par}
+\end{center}
+\vspace{0.4em}
+\hrule
+\vspace{0.6em}
+\begin{minipage}{\textwidth}
+\small
+\textbf{Abstract.} This study models the flow rate and estimates the theoretical drop frequency in a gravity-fed infusion system using hydrostatic pressure and the Hagen--Poiseuille equation. Two independent variables are examined: the height difference $h$ between the reservoir liquid surface and the tube outlet, and the inner tube radius $r$. Their effects on the volumetric flow rate $Q$ and the drop frequency $f$ are evaluated for 0.9\% NaCl solution at $20^\circ$C, with $\rho = 1005.2$ kg/m$^3$ and $\mu = 1.07\times10^{-3}$ Pa$\cdot$s. The model is implemented in Python and verified against a hand calculation. For the reference case ($h=0.30$ m, $r=1.50$ mm, $L=2.00$ m), the model gives $Q = 2.748$ mL/s and $f \approx 54.96$ drops/s with $Re \approx 1096$, so the laminar assumption holds. Numerical experiments confirm $Q \propto h$ and $Q \propto r^4$, which makes the relative sensitivity of the flow rate to $r$ four times its sensitivity to $h$. The high predicted drop frequency shows that the ideal single-tube model neglects the resistance of real device components. As a follow-up, a conceptual measurement chain for drop frequency based on an infrared optical sensor is proposed. The model is not a guide for setting infusion rates or dosages for patients.
+
+\medskip
+\textbf{Keywords:} gravity infusion, Hagen--Poiseuille, hydrostatic pressure, flow rate, drop frequency, Python simulation, optical sensor.
+\end{minipage}
+\vspace{0.6em}
+\hrule
+\vspace{1em}
+}]
+
+% =====================================================================
+\section{Introduction}
+\subsection{Background}
+A gravity-fed infusion system uses the height difference between the liquid surface in the reservoir and the tube outlet to generate a driving pressure. The liquid flows through a tube that offers viscous resistance and then forms drops in the drip chamber. This phenomenon can be studied through hydrostatic pressure, laminar pipe flow, volumetric flow rate, and drop frequency.
+
+The geometry of the tube, in particular its inner radius, strongly influences the flow resistance. This study models the effect of the liquid height difference and the inner tube radius on the flow rate and the drop frequency using hydrostatic pressure and the Hagen--Poiseuille equation, and then implements the model in a Python simulation.
+
+\subsection{Research Questions and Objectives}
+The main research question is how the height difference of the liquid surface and the inner tube radius affect the flow rate and the drop frequency in a gravity-fed infusion system, based on an ideal fluid-mechanics model. The supporting questions are:
+\begin{enumerate}
+  \item How does height affect hydrostatic pressure?
+  \item How does the tube radius affect the flow rate according to Hagen--Poiseuille?
+  \item How does the flow rate affect the drop frequency if each drop has a constant volume?
+  \item What are the limits of validity of the ideal model?
+\end{enumerate}
+The objectives are (i) to model the driving pressure from the height difference, (ii) to analyze the effect of tube radius on flow rate, (iii) to relate flow rate to drop frequency, (iv) to implement the model in Python, and (v) to evaluate the assumptions and limits of the model.
+
+\subsection{System Boundary}
+The model is limited to a reservoir, a single straight cylindrical tube, and an outlet that discharges to atmospheric pressure. The height $h$ is defined as the vertical distance from the reservoir liquid surface to the tube outlet. The model does not include the additional resistance of roller clamps, filters, connectors, the drip chamber, catheters, or blood vessels. Drop formation is not modeled in detail; the drop volume is an input parameter.
+
+Figure~\ref{fig:set} shows a typical gravity infusion set and indicates which parts are included in the model.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\columnwidth]{infus_set.png}
+\caption{Typical gravity-fed infusion set. In the ideal model, the saline bag acts as the reservoir and the IV tubing as a single straight tube; the drip chamber (resistance), roller clamp, connector, and catheter are neglected. Image source: [author's illustration / credit].}
+\label{fig:set}
+\end{figure}
+
+% =====================================================================
+\section{Literature Review and Parameters}
+\subsection{Key Literature}
+Simon et al.\ \cite{simon} present a mathematical and physical model of gravity-fed infusion outflow, including the effect of changing liquid height and changes in the device and tubing over time. Ko et al.\ \cite{ko} measured the viscosity of several infusion fluids and reported crystalloid viscosities of about 1.07--1.12 mPa$\cdot$s. Jayanthi and Dabke \cite{jayanthi} support the dependence of flow rate on the fourth power of radius and the inverse of length, and compare ideal predictions with test results. Elad et al.\ \cite{elad} examine the hydrodynamic resistance of infusion-system components, which supports the discussion of the limits of a single-tube model.
+
+The studies above treat gravity-infusion outflow, fluid viscosity, cannula geometry, and component resistance largely as separate topics. The gap addressed here is an integrated and reproducible treatment: the height difference and the inner tube radius are varied within one ideal model, the relative sensitivity of the flow rate to each variable is quantified, the theoretical drop frequency is derived from the flow rate, and a conceptual drop-frequency measurement chain is proposed to link the model to instrumentation. The scope is limited to the ideal model, and no novelty is claimed over experimental studies of real devices.
+
+\subsection{Reference Fluid and Geometric Parameters}
+The reference fluid is 0.9\% NaCl solution (normal saline) at a reference temperature of $20^\circ$C. The density is taken from a supplier specification \cite{chempur} and the viscosity from Ko et al.\ \cite{ko}. As the reference geometry, an example infusion-set specification from an FDA document \cite{fda} is used: inner diameter 3.0 mm, tube length 200 cm, and drop factor 20 drops/mL. These values belong to one specific product and are not universal dimensions. The nominal drop volume is obtained from $V_d = 1/(20\ \text{drops/mL}) = 0.05$ mL/drop; this is a conversion of the drop factor, not a direct measurement of drop formation.
+
+Figure~\ref{fig:drip} illustrates how the drop factor relates to the nominal drop volume.
+
+Because the tube length, inner diameter, and drop factor come from one example FDA document, while the density and viscosity come from two other sources, the results should be read as a reference case of the ideal model, not as the behavior of one confirmed real infusion device. Consistency of the sources (same product, same temperature) remains to be confirmed in future work.
+
+\begin{figure}[t]
+\centering
+\includegraphics[height=6.5cm]{drip_chamber.png}
+\caption{Drip chamber with a drop forming at the nozzle and a falling drop. With a drop factor of 20 drops/mL, 20 drops $\approx$ 1 mL, so $V_d = 0.05$ mL (nominal); this value is obtained from the drop factor, not from measuring drop formation. Image source: [author's illustration / credit].}
+\label{fig:drip}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Reference model parameters.}
+\label{tab:param}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Parameter & Symbol & Value & Source \\
+\midrule
+Gravity & $g$ & 9.81 m/s$^2$ & Constant \\
+Density & $\rho$ & 1005.2 kg/m$^3$ & \cite{chempur}, 20$^\circ$C \\
+Viscosity & $\mu$ & $1.07\times10^{-3}$ Pa$\cdot$s & \cite{ko} \\
+Tube length & $L$ & 2.00 m & \cite{fda} \\
+Inner diameter & $D$ & 3.00 mm & \cite{fda} \\
+Inner radius & $r$ & 1.50 mm & $D/2$ \\
+Drop factor & $N$ & 20 drops/mL & \cite{fda} \\
+Drop volume & $V_d$ & $5\times10^{-8}$ m$^3$ & $1/N$ \\
+Reference temp. & $T$ & 20$^\circ$C & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Research Variables}
+The independent variables are $h$ and $r$; the dependent variables are the flow rate $Q$ and the drop frequency $f$. The viscosity $\mu$, length $L$, density $\rho$, gravity $g$, and drop volume $V_d$ are held as control variables. Varying viscosity can be developed as an additional study outside the two main independent variables. The values used in the numerical experiments are $h \in \{0.20,\,0.30,\,0.40\}$ m and $r \in \{1.00,\,1.25,\,1.50\}$ mm.
+
+% =====================================================================
+\section{Physical Model}
+\subsection{Assumptions}
+The model uses the following assumptions: (1) the fluid is Newtonian and incompressible with constant $\rho$ and $\mu$; (2) the tube is straight, rigid, cylindrical, and of uniform radius; (3) the flow is steady, laminar, and fully developed; (4) the no-slip condition holds at the wall; (5) the pressure at the reservoir surface and at the outlet is atmospheric; (6) the reservoir surface is held constant and local losses are neglected; (7) the volume of each drop is constant and given as an input. Figure~\ref{fig:skema} defines $h$, $L$, and $r$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.95,>=stealth]
+  % reservoir
+  \draw[rounded corners,draw=blue!60,fill=blue!5] (0,2.4) rectangle (2.2,3.7);
+  \fill[blue!20] (0.02,2.42) rectangle (2.18,3.2);
+  \draw[blue!70!black,thick] (0.02,3.2)--(2.18,3.2);
+  \node[font=\scriptsize\bfseries] at (1.1,2.8) {Reservoir};
+  \node[font=\scriptsize,above] at (1.1,3.7) {surface: $P=P_\text{atm}$};
+  % tube
+  \draw[very thick,blue!60] (0.4,2.4)--(0.4,1.7)--(4.4,1.7)--(4.4,0.2);
+  \draw[->,blue!70] (2.6,1.95)--(3.6,1.95) node[midway,above,font=\scriptsize]{flow};
+  % height difference h
+  \draw[dashed,gray] (-0.7,3.2)--(0,3.2);
+  \draw[dashed,gray] (-0.7,0.2)--(4.4,0.2);
+  \draw[<->,orange!80!black,thick] (-0.5,3.2)--(-0.5,0.2) node[midway,left]{$h$};
+  % length L
+  \draw[<->,gray!70!black] (0.4,1.35)--(4.4,1.35) node[midway,below,font=\scriptsize]{length $L$};
+  % outlet and drops
+  \fill[blue!60] (4.4,-0.1) circle (0.07);
+  \fill[blue!60] (4.4,-0.4) circle (0.07);
+  \node[right,font=\scriptsize,align=left] at (4.5,0.2) {outlet:\\$P=P_\text{atm}$};
+  % cross-section inset
+  \draw[fill=blue!20] (2.2,0.62) circle (0.28);
+  \draw[thick] (2.2,0.62)--(2.48,0.62);
+  \node[right,font=\scriptsize] at (2.5,0.62) {$r$};
+\end{tikzpicture}
+\caption{Definition of the geometric quantities in the ideal model: height difference $h$ between the reservoir surface and the tube outlet, tube length $L$, and inner radius $r$ (shown on the cross section of the tube).}
+\label{fig:skema}
+\end{figure}
+
+\subsection{Hydrostatic Pressure}
+The hydrostatic pressure at depth $h$ is $P=\rho g h$. Because the reservoir surface and the outlet are both at atmospheric pressure, the effective pressure difference driving the liquid is
+\begin{equation}
+  \Delta P = \rho g h .
+  \label{eq:dp}
+\end{equation}
+
+\subsection{Hagen--Poiseuille Equation}
+Consider a cylindrical fluid element of radius $s$ and length $L$ (Fig.~\ref{fig:elemen}). For steady, fully developed flow, the pressure force $\Delta P\,\pi s^2$ is balanced by the shear force $\tau\,2\pi s L$, so that
+\begin{equation}
+  \tau = \frac{\Delta P\, s}{2L}.
+\end{equation}
+For a Newtonian fluid, $\tau = -\mu\, \mathrm{d}u/\mathrm{d}s$, hence
+\begin{equation}
+  \frac{\mathrm{d}u}{\mathrm{d}s} = -\frac{\Delta P}{2\mu L}\,s
+  \;\Rightarrow\;
+  u = -\frac{\Delta P}{4\mu L}\,s^2 + C .
+\end{equation}
+The no-slip condition $u(r)=0$ gives $C = \Delta P\, r^2/(4\mu L)$, so the velocity profile is parabolic:
+\begin{equation}
+  u(s) = \frac{\Delta P}{4\mu L}\left(r^2 - s^2\right).
+  \label{eq:profil}
+\end{equation}
+The flow rate follows from integrating the velocity over the cross section, with $\mathrm{d}A = 2\pi s\,\mathrm{d}s$:
+\begin{align}
+  Q &= 2\pi\int_0^r u(s)\,s\,\dd s
+     = \frac{\pi \Delta P}{2\mu L}\int_0^r \left(r^2 s - s^3\right)\dd s \nonumber\\
+    &= \frac{\pi r^4 \Delta P}{8\mu L}.
+  \label{eq:hp}
+\end{align}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.95,>=stealth]
+  \fill[blue!6] (0,-1) rectangle (4.5,1);
+  \fill[blue!6] (4.5,0) ellipse (0.3 and 1);
+  \draw[thick] (0,1)--(4.5,1);
+  \draw[thick] (0,-1)--(4.5,-1);
+  \draw[thick] (0,0) ellipse (0.3 and 1);
+  \draw[thick] (4.5,0) ellipse (0.3 and 1);
+  \draw[dash dot,gray] (-0.3,0)--(4.8,0);
+  \draw[dashed,thick,blue!60!black] (0.3,-0.5) rectangle (4.2,0.5);
+  \node[font=\scriptsize] at (2.9,-0.25) {fluid element, flow $\rightarrow$};
+  % pressures
+  \draw[->,very thick,red!70!black] (-1.0,0)--(0.1,0) node[pos=0.4,above]{$P_1$};
+  \draw[->,very thick,red!70!black] (5.6,0)--(4.4,0) node[pos=0.5,above]{$P_2$};
+  % radii
+  \draw[<->] (1.0,0)--(1.0,0.5) node[midway,left,font=\scriptsize]{$s$};
+  \draw[<->] (1.7,0)--(1.7,1) node[midway,right,font=\scriptsize]{$r$};
+  % shear stress
+  \draw[->,thick,green!50!black] (4.0,0.72)--(2.8,0.72) node[midway,above,font=\scriptsize]{$\tau$};
+  % length
+  \draw[<->] (0.3,-1.45)--(4.2,-1.45) node[midway,below,font=\scriptsize]{length $L$};
+\end{tikzpicture}
+\caption{Cylindrical fluid element of radius $s$ and length $L$ inside a tube of radius $r$. Pressures $P_1$ and $P_2$ act on the end faces (net force $\Delta P\,\pi s^2$), and the shear stress $\tau$ acts on the lateral surface (force $\tau\,2\pi s L$).}
+\label{fig:elemen}
+\end{figure}
+
+\subsection{Combined Model and Drop Frequency}
+Substituting Eq.~\eqref{eq:dp} into Eq.~\eqref{eq:hp} gives the main model
+\begin{equation}
+  Q = \frac{\pi \rho g h\, r^4}{8\mu L}.
+  \label{eq:Q}
+\end{equation}
+The flow rate is directly proportional to $h$ and $r^4$, and inversely proportional to $\mu$ and $L$. If each drop has a constant volume $V_d$, then $Q = f V_d$, so that
+\begin{equation}
+  f = \frac{Q}{V_d} = \frac{\pi \rho g h\, r^4}{8\mu L V_d}.
+  \label{eq:f}
+\end{equation}
+
+\subsection{Dimensional Check}
+Pressure: $[\Delta P] = (\mathrm{ML^{-3}})(\mathrm{LT^{-2}})(\mathrm{L}) = \mathrm{ML^{-1}T^{-2}}$. Flow rate: $[Q] = \mathrm{L^4}(\mathrm{ML^{-1}T^{-2}})/[(\mathrm{ML^{-1}T^{-1}})(\mathrm{L})] = \mathrm{L^3T^{-1}}$. Frequency: $[f] = \mathrm{L^3T^{-1}}/\mathrm{L^3} = \mathrm{T^{-1}}$. All three are consistent with Pa, m$^3$/s, and drops/s.
+
+\subsection{Domain of Validity: Reynolds Number}
+The Hagen--Poiseuille equation requires laminar flow. The mean velocity and the Reynolds number are computed from
+\begin{equation}
+  v = \frac{Q}{\pi r^2}, \qquad Re = \frac{\rho v D}{\mu}, \quad D=2r .
+  \label{eq:re}
+\end{equation}
+As a practical guideline, the flow is laminar for $Re<2300$, transitional for $2300$--$4000$, and turbulent for $Re>4000$. These limits are not absolute, so the check is repeated for every parameter combination.
+
+% =====================================================================
+\section{Implementation and Verification}
+\subsection{Python Program}
+The model is translated into the program \texttt{simulasi\_infus.py} (Appendix A), which uses NumPy, pandas, and Matplotlib. The parameters can be changed at the beginning of the code. The main functions are \texttt{tekanan\_hidrostatik} (hydrostatic pressure), \texttt{debit} (flow rate), \texttt{kecepatan\_rata} (mean velocity), \texttt{reynolds}, \texttt{frekuensi\_tetes} (drop frequency), \texttt{rezim\_aliran} (flow regime), \texttt{simulasi}, and \texttt{tabel\_skenario}. The program validates that inputs are positive and finite, exports four CSV files (reference case, $h$ variation, $r$ variation, and combinations), and produces three PNG graphs.
+
+\subsection{Verification Against Hand Calculation}
+For the reference case $h=0.30$ m and $r=1.50\times10^{-3}$ m, the hand calculation gives $\Delta P = 1005.2\times 9.81\times 0.30 = 2958.3036$ Pa and
+\begin{equation}
+  Q = \frac{\pi (0.00150)^4 (2958.3036)}{8(0.00107)(2.00)} = 2.748235\times10^{-6}\ \text{m}^3/\text{s}.
+\end{equation}
+From this, $v = 0.388796$ m/s, $Re = 1095.7499$, and $f = 54.9647$ drops/s. All of these agree with the Python output (Table~\ref{tab:verif}). This is a mathematical-computational verification, not an experimental validation.
+
+\begin{table}[t]
+\centering
+\caption{Hand calculation versus Python for the reference case.}
+\label{tab:verif}
+\small
+\begin{tabular}{@{}lrrc@{}}
+\toprule
+Quantity & Manual & Python & Result \\
+\midrule
+$\Delta P$ (Pa) & 2958.3036 & 2958.3036 & Match \\
+$Q$ (mL/s) & 2.748235 & 2.748235 & Match \\
+$v$ (m/s) & 0.388796 & 0.388796 & Match \\
+$Re$ & 1095.7499 & 1095.7499 & Match \\
+$f$ (drops/s) & 54.9647 & 54.9647 & Match \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The trend tests are also satisfied: raising $h$ from 0.20 to 0.40 m doubles $Q$ (3.664314/1.832157 $\approx 2$), and raising $r$ from 1.00 to 1.50 mm multiplies $Q$ by $1.5^4 = 5.0625$ (2.748235/0.542861 $\approx 5.0625$).
+
+% =====================================================================
+\section{Results and Discussion}
+\subsection{Height Variation}
+With $r = 1.50$ mm, raising $h$ from 0.20 m to 0.40 m increases $\Delta P$ from 1972.20 Pa to 3944.40 Pa and the flow rate from 1.8322 mL/s to 3.6643 mL/s (Table~\ref{tab:vh}, Fig.~\ref{fig:h}). A 100\% increase in height produces a 100\% increase in flow rate, consistent with $Q\propto h$. The theoretical drop frequency rises proportionally because $V_d$ is held constant.
+
+\begin{table}[t]
+\centering
+\caption{Height variation results ($r=1.50$ mm).}
+\label{tab:vh}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$h$ (m) & $\Delta P$ (Pa) & $Q$ (mL/s) & $f$ (drops/s) & $Re$ \\
+\midrule
+0.20 & 1972.20 & 1.8322 & 36.643 & 730.50 \\
+0.30 & 2958.30 & 2.7482 & 54.965 & 1095.75 \\
+0.40 & 3944.40 & 3.6643 & 73.286 & 1461.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\columnwidth,height=3.6cm,xlabel={$h$ (m)},ylabel={$Q$ (mL/s)},grid=major,
+  tick label style={font=\scriptsize},label style={font=\footnotesize},xmin=0.19,xmax=0.41]
+\addplot[blue,thick,domain=0.2:0.4]{9.16078*x};
+\addplot[only marks,mark=*,orange] coordinates{(0.2,1.8322)(0.3,2.7482)(0.4,3.6643)};
+\end{axis}
+\end{tikzpicture}
+\par\medskip
+\begin{tikzpicture}
+\begin{axis}[width=0.9\columnwidth,height=3.6cm,xlabel={$h$ (m)},ylabel={$f$ (drops/s)},grid=major,
+  tick label style={font=\scriptsize},label style={font=\footnotesize},xmin=0.19,xmax=0.41]
+\addplot[green!50!black,thick,domain=0.2:0.4]{183.2157*x};
+\addplot[only marks,mark=*,orange] coordinates{(0.2,36.643)(0.3,54.965)(0.4,73.286)};
+\end{axis}
+\end{tikzpicture}
+\caption{Flow rate and theoretical drop frequency versus height at $r=1.50$ mm.}
+\label{fig:h}
+\end{figure}
+
+\subsection{Radius Variation}
+With $h=0.30$ m, raising $r$ from 1.00 mm to 1.50 mm increases the flow rate from 0.5429 mL/s to 2.7482 mL/s (Table~\ref{tab:vr}, Fig.~\ref{fig:r}). The ratio is about 5.0625, matching $(1.50/1.00)^4$. A 50\% increase in radius therefore yields a 406.25\% increase in flow rate in the ideal model; the curve bends upward because of the fourth-power dependence.
+
+\begin{table}[t]
+\centering
+\caption{Radius variation results ($h=0.30$ m, $\Delta P = 2958.30$ Pa).}
+\label{tab:vr}
+\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$r$ (mm) & $Q$ (mL/s) & $f$ (drops/s) & $Re$ \\
+\midrule
+1.00 & 0.5429 & 10.857 & 324.67 \\
+1.25 & 1.3253 & 26.507 & 634.11 \\
+1.50 & 2.7482 & 54.965 & 1095.75 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\columnwidth,height=3.6cm,xlabel={$r$ (mm)},ylabel={$Q$ (mL/s)},grid=major,
+  tick label style={font=\scriptsize},label style={font=\footnotesize}]
+\addplot[red!70!black,thick,domain=1:1.5]{2.748235*(x/1.5)^4};
+\addplot[only marks,mark=*,red!70!black] coordinates{(1.0,0.5429)(1.25,1.3253)(1.5,2.7482)};
+\end{axis}
+\end{tikzpicture}
+\par\medskip
+\begin{tikzpicture}
+\begin{axis}[width=0.9\columnwidth,height=3.6cm,xlabel={$r$ (mm)},ylabel={$f$ (drops/s)},grid=major,
+  tick label style={font=\scriptsize},label style={font=\footnotesize}]
+\addplot[violet,thick,domain=1:1.5]{54.9647*(x/1.5)^4};
+\addplot[only marks,mark=*,violet] coordinates{(1.0,10.857)(1.25,26.507)(1.5,54.965)};
+\end{axis}
+\end{tikzpicture}
+\caption{Flow rate and theoretical drop frequency versus radius at $h=0.30$ m. The vertical axes do not start at zero.}
+\label{fig:r}
+\end{figure}
+
+\subsection{Combinations of $h$ and $r$}
+The nine parameter combinations are summarized in Table~\ref{tab:komb} and Fig.~\ref{fig:komb}. The minimum flow rate occurs at $h=0.20$ m and $r=1.00$ mm (0.3619 mL/s), and the maximum at $h=0.40$ m and $r=1.50$ mm (3.6643 mL/s). Their ratio is about 10.125, consistent with $Q \propto h r^4$. The Reynolds number ranges from 216.44 to 1461.00, all below 2300, so the laminar assumption is consistent across all combinations.
+
+\begin{table}[t]
+\centering
+\caption{Results for the nine combinations of $h$ and $r$.}
+\label{tab:komb}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrrrrl@{}}
+\toprule
+$h$ (m) & $r$ (mm) & $Q$ (mL/s) & $f$ (drops/s) & $Re$ & Regime \\
+\midrule
+0.20 & 1.00 & 0.3619 & 7.238 & 216.44 & Laminar \\
+0.30 & 1.00 & 0.5429 & 10.857 & 324.67 & Laminar \\
+0.40 & 1.00 & 0.7238 & 14.476 & 432.89 & Laminar \\
+0.20 & 1.25 & 0.8836 & 17.671 & 422.74 & Laminar \\
+0.30 & 1.25 & 1.3253 & 26.507 & 634.11 & Laminar \\
+0.40 & 1.25 & 1.7671 & 35.343 & 845.49 & Laminar \\
+0.20 & 1.50 & 1.8322 & 36.643 & 730.50 & Laminar \\
+0.30 & 1.50 & 2.7482 & 54.965 & 1095.75 & Laminar \\
+0.40 & 1.50 & 3.6643 & 73.286 & 1461.00 & Laminar \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\columnwidth,height=5cm,xlabel={$h$ (m)},ylabel={$Q$ (mL/s)},grid=major,
+  tick label style={font=\scriptsize},label style={font=\footnotesize},
+  legend style={font=\scriptsize,at={(0.03,0.97)},anchor=north west},xmin=0.19,xmax=0.41]
+\addplot[blue,thick,mark=*,mark size=1.5pt] coordinates{(0.2,0.3619)(0.3,0.5429)(0.4,0.7238)};
+\addplot[orange,thick,mark=*,mark size=1.5pt] coordinates{(0.2,0.8836)(0.3,1.3253)(0.4,1.7671)};
+\addplot[green!50!black,thick,mark=*,mark size=1.5pt] coordinates{(0.2,1.8322)(0.3,2.7482)(0.4,3.6643)};
+\legend{$r=1.00$ mm,$r=1.25$ mm,$r=1.50$ mm}
+\end{axis}
+\end{tikzpicture}
+\caption{Flow rate versus height for three tube radii.}
+\label{fig:komb}
+\end{figure}
+
+\subsection{Relative Sensitivity}
+For the model $Q = K h r^4$, where $K$ combines the control parameters, the relative sensitivity is defined as
+\begin{equation}
+  S_x = \frac{x}{Q}\frac{\partial Q}{\partial x},
+\end{equation}
+so that $S_h = 1$ and $S_r = 4$. A 1\% relative change in $h$ changes $Q$ by about 1\%, whereas a 1\% relative change in $r$ changes $Q$ by about 4\%. The flow rate is therefore relatively more sensitive to the radius than to the height.
+
+\subsection{Velocity Profile}
+The velocity profile follows Eq.~\eqref{eq:profil}: a parabola with maximum velocity at the center and zero at the wall (Fig.~\ref{fig:profil}). The maximum velocity is twice the mean velocity: 0.3456, 0.5400, and 0.7776 m/s for $r$ = 1.00, 1.25, and 1.50 mm (mean velocities 0.1728, 0.2700, and 0.3888 m/s).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\columnwidth,height=5cm,xlabel={transverse coordinate $x$ (mm)},ylabel={$u$ (m/s)},grid=major,
+  tick label style={font=\scriptsize},label style={font=\footnotesize},
+  legend style={font=\scriptsize,at={(0.97,0.97)},anchor=north east},ymin=0]
+\addplot[blue,thick,domain=-1:1,samples=60]{0.3456*(1-x^2/1)};
+\addplot[orange,thick,domain=-1.25:1.25,samples=60]{0.54*(1-x^2/1.5625)};
+\addplot[green!50!black,thick,domain=-1.5:1.5,samples=60]{0.7776*(1-x^2/2.25)};
+\legend{$r=1.00$ mm,$r=1.25$ mm,$r=1.50$ mm}
+\end{axis}
+\end{tikzpicture}
+\caption{Velocity distribution across the tube cross section for $h=0.30$ m.}
+\label{fig:profil}
+\end{figure}
+
+\subsection{Model Limitations}
+In the reference case, a theoretical frequency of about 55 drops/s is very high when read as the drip rate of a real infusion set. This shows that the ideal single-tube model neglects the resistance of other components (roller clamp, filter, connectors, drip chamber, catheter), device narrowing \cite{elad}, and the dynamics of drop formation. The nominal drop volume is also not a measured value. Since no independent measurement data are available, the model error with respect to physical conditions cannot yet be computed; the formula
+\begin{equation}
+  \text{Error (\%)} = \frac{|Q_\text{model} - Q_\text{meas}|}{Q_\text{meas}}\times 100\%
+\end{equation}
+applies only once $Q_\text{meas}$ is available. The simulation output must not be treated as experimental data nor interpreted as a clinical prediction.
+
+% =====================================================================
+\section{Instrumentation Link: Conceptual Drop-Frequency Measurement}
+This section is a \textbf{conceptual design}; no hardware has been built, calibrated, or tested.
+
+\subsection{Optical Sensing Principle}
+The design uses a non-contact infrared optical sensor: drops pass through a light gap between an emitter (IR LED) and a receiver (photodiode). Interruption of the light beam changes the photodiode current, which a transimpedance (I/V) amplifier converts into a voltage. A comparator with hysteresis then forms a digital pulse while suppressing false pulses caused by noise. A microcontroller detects the pulse edges and computes the period and frequency. Umar et al.\ \cite{umar} report a similar design using a BPV10NF LED and a BPW34 photodiode, tested at 1--10 Hz with drop sizes of 0.05 mL and 0.0167 mL. Sardana et al.\ \cite{sardana} use an OSRAM SFH 4554 / SFH 203 infrared pair at 850 nm and discuss the influence of ambient light.
+
+Figure~\ref{fig:sensor} shows the sensor placement around the drip chamber and the resulting pulse train, and Fig.~\ref{fig:blok} shows the complete signal chain.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{sensor_optik.png}
+\caption{Conceptual optical drop sensing: a falling drop interrupts the beam between the emitter (left) and the photodiode (right), producing a pulse in the output signal. The time between successive pulses gives the period $T$ and the drop frequency $f=1/T$. The beam is drawn in red for illustration; the proposed design uses an infrared LED. Image source: [author's illustration / credit].}
+\label{fig:sensor}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=stealth,node distance=0.45cm,
+  blk/.style={draw,rectangle,minimum height=0.8cm,minimum width=1.55cm,align=center,font=\scriptsize}]
+  \node[blk] (a) {IR LED};
+  \node[blk,right=of a] (b) {Optical\\gap};
+  \node[blk,right=of b] (c) {Photo-\\diode};
+  \node[blk,below=0.9cm of a] (d) {I/V\\amplifier};
+  \node[blk,right=of d] (e) {Comparator\\hysteresis};
+  \node[blk,right=of e] (f) {Micro-\\controller};
+  \node[blk,below=0.6cm of f] (g) {Display /\\data logger};
+  \draw[->] (a)--(b);
+  \draw[->] (b)--(c);
+  \draw[->] (c.south)--++(0,-0.35)-|(d.north);
+  \draw[->] (d)--(e);
+  \draw[->] (e)--(f);
+  \draw[->] (f)--(g);
+  \draw[->] ([yshift=0.7cm]b.north)--(b.north) node[above,pos=0,font=\scriptsize]{drop};
+\end{tikzpicture}
+\caption{Conceptual measurement chain from drop to data recording.}
+\label{fig:blok}
+\end{figure}
+
+\subsection{Frequency Computation from the Sensor}
+If two drops are detected at $t_1$ and $t_2$, the inter-drop period is $T = t_2 - t_1$ and $f_\text{meas} = 1/T$. For $n$ drops, the mean period is
+\begin{equation}
+  \bar{T} = \frac{t_n - t_1}{n-1}, \qquad f_\text{meas} = \frac{1}{\bar{T}}.
+\end{equation}
+This frequency can be compared with $f_\text{theory}=Q/V_d$ only if the definition of a drop event and the measurement conditions are consistent.
+
+\subsection{Range and Time Resolution}
+The theoretical frequency over the nine combinations ranges from 7.238 to 73.286 drops/s, so the minimum period is $T_\text{min} = 1/73.286 \approx 13.64$ ms. As an initial target, a timer resolution of 0.1 ms gives a quantization ratio of about $0.1/13.64\times100\% = 0.73\%$ of the shortest period; this only estimates the timer contribution, not the overall system accuracy. Umar et al.\ \cite{umar} state that the electronics should respond about ten times faster than the maximum drop frequency; for 73.286 Hz this means an internal response rate of at least about 733 Hz. This is a design target that still needs testing.
+
+\subsection{Bias Sources and Mitigation}
+The main disturbance sources and their conceptual mitigations are summarized in Table~\ref{tab:bias}.
+
+\begin{table}[t]
+\centering
+\caption{Error sources and conceptual mitigation.}
+\label{tab:bias}
+\footnotesize
+\begin{tabular}{@{}p{2.6cm}p{5.2cm}@{}}
+\toprule
+Disturbance source & Mitigation \\
+\midrule
+Ambient light & Enclosed sensor housing; baseline calibration \\
+Emitter--receiver misalignment & Stable mechanical mount \\
+Drops clinging to the wall & Calibration and pulse-pattern checks \\
+Bubbles / foreign objects & Digital filtering; interval checks \\
+Noise and ringing & Transimpedance amplifier; comparator hysteresis \\
+Drop size variation & Calibrate drop factor or measure volume independently \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+If the drop volume is known, $Q_\text{meas} = f_\text{meas} V_d$. However, because the sensor only counts drop events, this remains an estimate based on the nominal drop factor. Independent validation of the flow rate requires measuring the volume or mass of liquid collected over a given time interval.
+
+% =====================================================================
+\section{Conclusions}
+This study models ideal gravity-fed infusion flow using hydrostatic pressure and the Hagen--Poiseuille equation, with the main model $Q = \pi\rho g h r^4/(8\mu L)$ and $f = Q/V_d$. The Python program was verified against the hand calculation for the reference case ($Q = 2.748$ mL/s; $f = 54.96$ drops/s; $Re = 1095.75$), and all nine parameter combinations satisfy the initial laminar-flow check ($Re_\text{max} = 1461$). The numerical experiments confirm $Q\propto h$ and $Q\propto r^4$, with relative sensitivities $S_h=1$ and $S_r=4$. The high theoretical drop frequency reflects the limitations of the single-tube model and must not be read as a clinical prediction. The proposed infrared optical sensor design shows how the drop frequency could be measured, but its resolution, bias, and operating range must be tested before any performance claim is made.
+
+\textbf{Future work:} (i) ensure that length, inner diameter, and drop factor come from one and the same product; (ii) align the temperature for $\rho$ and $\mu$ with primary sources; (iii) carry out independent experimental measurements to compute the error; and (iv) if a prototype is built, test the frequency range, calibration, time resolution, bias, and false-pulse detection.
+
+\section*{Statement on Intended Use}
+The model and design in this paper are academic simplifications for learning fluid mechanics. The model is not a complete representation of a clinical infusion device and must not be used to determine or regulate infusion rates or dosages for patients.
+
+% =====================================================================
+\begin{thebibliography}{99}\small
+\bibitem{simon} N.~Simon, B.~D\'ecaudin, D.~Lannoy, C.~Barth\'el\'emy, M.~Lemdani, and P.~Odou, ``Mathematical and physical model of gravity-fed infusion outflow: application to soft-bag-packed solutions,'' \textit{Eur.\ J.\ Drug Metab.\ Pharmacokinet.}, vol.~36, pp.~197--203, 2011. doi:10.1007/s13318-011-0062-9.
+\bibitem{ko} E.~Ko, Y.~J.~Song, K.~Choe, Y.~Park, S.~Yang, and C.~H.~Lim, ``The effects of intravenous fluid viscosity on the accuracy of intravenous infusion flow regulators,'' \textit{J.\ Korean Med.\ Sci.}, vol.~37, no.~9, e71, 2022. doi:10.3346/jkms.2022.37.e71.
+\bibitem{jayanthi} N.~V.~G.~Jayanthi and H.~V.~Dabke, ``The effect of IV cannula length on the rate of infusion,'' \textit{Injury}, vol.~37, no.~1, pp.~41--45, 2006. doi:10.1016/j.injury.2005.09.001.
+\bibitem{elad} D.~Elad, U.~Zaretsky, and O.~Heller, ``Hydrodynamic evaluation of intravenous infusion systems,'' \textit{Ann.\ Emerg.\ Med.}, vol.~23, no.~3, pp.~457--463, 1994. doi:10.1016/S0196-0644(94)70063-X.
+\bibitem{fda} U.S.\ Food and Drug Administration, ``510(k) comparison document containing infusion-set dimensions and 20 gtt/mL drop factor,'' 2025. [Online]. Available: \url{https://www.accessdata.fda.gov/cdrh_docs/pdf25/K251814.pdf}
+\bibitem{chempur} Chempur, ``Sodium chloride solution 0.9\%: product catalogue/specification.'' [Online]. Available: \url{https://chempur.pl/wp-content/uploads/2022/06/KatalogEN.pdf}
+\bibitem{umar} L.~Umar, V.~A.~Rosandi, R.~N.~Setiadi, and Zulharman, ``Intravenous infusion dosing system for volume control based on signal periodic measurement,'' \textit{Spektra: Jurnal Fisika dan Aplikasinya}, vol.~7, no.~2, pp.~93--102, 2022. doi:10.21009/SPEKTRA.072.04.
+\bibitem{sardana} P.~Sardana, M.~Kalra, and A.~Sardana, ``Design, fabrication, and testing of an internet connected intravenous drip monitoring device,'' \textit{J.\ Sens.\ Actuator Netw.}, vol.~8, no.~1, 2, 2019. doi:10.3390/jsan8010002.
+\end{thebibliography}
+
+% =====================================================================
+\onecolumn
+\appendix
+\section{Python Source Code (\texttt{simulasi\_infus.py})}
+The same source is also provided as a separate file, \texttt{simulasi\_infus.py}.
+
+\begin{lstlisting}
+"""
+Simulasi Aliran dan Tetesan Cairan Infus (Tahap 4)
+Proyek Fisika Terapan - Mekanika Fluida
+
+Model ideal:
+dP = rho * g * h
+Q = pi * r^4 * dP / (8 * mu * L) (Hagen-Poiseuille)
+f = Q / Vd
+v = Q / (pi * r^2)
+Re = rho * v * (2r) / mu
+
+Cara menjalankan:
+pip install numpy pandas matplotlib
+python simulasi_infus.py
+
+Keluaran disimpan di folder "hasil_simulasi" (CSV dan PNG).
+
+BATAS MODEL: model pipa tunggal ideal untuk pembelajaran. Bukan panduan
+pengaturan laju atau dosis infus pasien.
+"""
+
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+# ============================================================
+# 1. PARAMETER INPUT (ubah di sini)
+# ============================================================
+G = 9.81 # percepatan gravitasi (m/s^2)
+RHO = 1005.2 # massa jenis NaCl 0,9% (kg/m^3)
+MU = 0.00107 # viskositas dinamis (Pa.s)
+L = 2.00 # panjang selang (m)
+VD = 5e-8 # volume satu tetes (m^3), faktor tetes 20 tetes/mL
+
+H_ACUAN = 0.30 # m
+R_ACUAN = 1.50e-3 # m
+VARIASI_H = [0.20, 0.30, 0.40] # m
+VARIASI_R = [1.00e-3, 1.25e-3, 1.50e-3] # m
+
+FOLDER_HASIL = Path("hasil_simulasi")
+TAMPILKAN_GRAFIK = True # False jika hanya ingin menyimpan PNG
+
+
+# ============================================================
+# 2. FUNGSI PERHITUNGAN
+# ============================================================
+def tekanan_hidrostatik(rho, g, h):
+    """Tekanan pendorong (Pa)."""
+    return rho * g * h
+
+
+def debit(r, dP, mu, L):
+    """Debit aliran Hagen-Poiseuille (m^3/s)."""
+    return np.pi * r**4 * dP / (8 * mu * L)
+
+
+def kecepatan_rata(Q, r):
+    """Kecepatan rata-rata (m/s)."""
+    return Q / (np.pi * r**2)
+
+
+def reynolds(rho, v, r, mu):
+    """Bilangan Reynolds."""
+    return rho * v * (2 * r) / mu
+
+
+def frekuensi_tetes(Q, Vd):
+    """Frekuensi tetesan teoritis (tetes/s)."""
+    return Q / Vd
+
+
+def rezim_aliran(Re):
+    """Pedoman praktis rezim aliran dalam pipa."""
+    if Re < 2300:
+        return "Laminar"
+    if Re <= 4000:
+        return "Transisi"
+    return "Turbulen"
+
+
+def validasi_input(**parameter):
+    """Menolak parameter bernilai nol, negatif, atau tidak berhingga."""
+    for nama, nilai in parameter.items():
+        if not np.all(np.isfinite(nilai)) or np.any(np.asarray(nilai) <= 0):
+            raise ValueError(f"Parameter '{nama}' harus bernilai positif: {nilai}")
+
+
+def simulasi(h, r):
+    """Menghitung seluruh besaran untuk satu pasangan h dan r."""
+    validasi_input(h=h, r=r, rho=RHO, g=G, mu=MU, L=L, Vd=VD)
+    dP = tekanan_hidrostatik(RHO, G, h)
+    Q = debit(r, dP, MU, L)
+    v = kecepatan_rata(Q, r)
+    Re = reynolds(RHO, v, r, MU)
+    return {
+        "h (m)": h,
+        "r (mm)": r * 1000,
+        "dP (Pa)": dP,
+        "Q (m^3/s)": Q,
+        "Q (mL/s)": Q * 1e6,
+        "v (m/s)": v,
+        "Re": Re,
+        "f (tetes/s)": frekuensi_tetes(Q, VD),
+        "Rezim": rezim_aliran(Re),
+    }
+
+
+def tabel_skenario(daftar_h, daftar_r):
+    """Tabel hasil untuk semua kombinasi h dan r."""
+    return pd.DataFrame([simulasi(h, r) for r in daftar_r for h in daftar_h])
+
+
+def cetak_tabel(judul, df):
+    format_kolom = {
+        "h (m)": "{:.2f}".format,
+        "r (mm)": "{:.2f}".format,
+        "dP (Pa)": "{:.2f}".format,
+        "Q (m^3/s)": "{:.3e}".format,
+        "Q (mL/s)": "{:.3f}".format,
+        "v (m/s)": "{:.4f}".format,
+        "Re": "{:.2f}".format,
+        "f (tetes/s)": "{:.2f}".format,
+    }
+    print(f"\n=== {judul} ===")
+    print(df.to_string(index=False, formatters=format_kolom))
+
+
+# ============================================================
+# 3. VERIFIKASI PROGRAM
+# ============================================================
+def verifikasi():
+    """Mencocokkan program dengan perhitungan acuan dan sifat model."""
+    acuan = simulasi(0.30, 1.50e-3)
+    uji = [
+        ("Q acuan = 2,748 mL/s", np.isclose(acuan["Q (mL/s)"], 2.748, atol=0.002)),
+        ("Re acuan = 1095,75", np.isclose(acuan["Re"], 1095.75, atol=0.5)),
+        ("f acuan = 54,96 tetes/s", np.isclose(acuan["f (tetes/s)"], 54.96, atol=0.02)),
+        ("h 2x -> Q 2x",
+         np.isclose(simulasi(0.40, R_ACUAN)["Q (mL/s)"]
+                    / simulasi(0.20, R_ACUAN)["Q (mL/s)"], 2.0)),
+        ("r 1,5x -> Q 1,5^4x",
+         np.isclose(simulasi(H_ACUAN, 1.50e-3)["Q (mL/s)"]
+                    / simulasi(H_ACUAN, 1.00e-3)["Q (mL/s)"], 1.5**4)),
+    ]
+    print("\n=== Verifikasi (parameter dokumen) ===")
+    for nama, lolos in uji:
+        print(f"[{'LOLOS' if lolos else 'BEDA '}] {nama}")
+    print("Catatan: tiga uji pertama akan BEDA jika parameter kontrol diubah.")
+
+
+# ============================================================
+# 4. GRAFIK
+# ============================================================
+def simpan(fig, nama):
+    fig.tight_layout()
+    fig.savefig(FOLDER_HASIL / nama, dpi=200)
+
+
+def grafik_variasi_h():
+    h = np.linspace(min(VARIASI_H), max(VARIASI_H), 200)
+    Q = debit(R_ACUAN, tekanan_hidrostatik(RHO, G, h), MU, L)
+    titik = tabel_skenario(VARIASI_H, [R_ACUAN])
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
+    ax1.plot(h, Q * 1e6)
+    ax1.plot(titik["h (m)"], titik["Q (mL/s)"], "o")
+    ax1.set(title="Debit terhadap ketinggian", xlabel="h (m)", ylabel="Q (mL/s)")
+    ax2.plot(h, frekuensi_tetes(Q, VD), color="tab:green")
+    ax2.plot(titik["h (m)"], titik["f (tetes/s)"], "o", color="tab:green")
+    ax2.set(title="Frekuensi tetesan teoritis", xlabel="h (m)", ylabel="f (tetes/s)")
+    for ax in (ax1, ax2):
+        ax.grid(alpha=0.3)
+    fig.suptitle(f"Variasi h (r = {R_ACUAN * 1000:.2f} mm)")
+    simpan(fig, "grafik_variasi_h.png")
+
+
+def grafik_variasi_r():
+    r = np.linspace(min(VARIASI_R), max(VARIASI_R), 200)
+    Q = debit(r, tekanan_hidrostatik(RHO, G, H_ACUAN), MU, L)
+    titik = tabel_skenario([H_ACUAN], VARIASI_R)
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
+    ax1.plot(r * 1000, Q * 1e6, color="tab:red")
+    ax1.plot(titik["r (mm)"], titik["Q (mL/s)"], "o", color="tab:red")
+    ax1.set(title="Debit terhadap jari-jari", xlabel="r (mm)", ylabel="Q (mL/s)")
+    ax2.plot(r * 1000, frekuensi_tetes(Q, VD), color="tab:purple")
+    ax2.plot(titik["r (mm)"], titik["f (tetes/s)"], "o", color="tab:purple")
+    ax2.set(title="Frekuensi tetesan teoritis", xlabel="r (mm)", ylabel="f (tetes/s)")
+    for ax in (ax1, ax2):
+        ax.grid(alpha=0.3)
+    fig.suptitle(f"Variasi r (h = {H_ACUAN:.2f} m)")
+    simpan(fig, "grafik_variasi_r.png")
+
+
+def grafik_profil_kecepatan():
+    """u(s) = dP / (4 mu L) * (r^2 - s^2)"""
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    dP = tekanan_hidrostatik(RHO, G, H_ACUAN)
+    for r in VARIASI_R:
+        s = np.linspace(-r, r, 200)
+        u = dP / (4 * MU * L) * (r**2 - s**2)
+        ax.plot(s * 1000, u, label=f"r = {r * 1000:.2f} mm")
+    ax.set(title=f"Profil kecepatan (h = {H_ACUAN:.2f} m)",
+           xlabel="posisi radial s (mm)", ylabel="u (m/s)")
+    ax.grid(alpha=0.3)
+    ax.legend()
+    simpan(fig, "grafik_profil_kecepatan.png")
+
+
+# ============================================================
+# 5. PROGRAM UTAMA
+# ============================================================
+def main():
+    FOLDER_HASIL.mkdir(exist_ok=True)
+
+    skenario = {
+        "kasus_acuan": ("Kasus acuan", tabel_skenario([H_ACUAN], [R_ACUAN])),
+        "variasi_h": ("Variasi h (r tetap)", tabel_skenario(VARIASI_H, [R_ACUAN])),
+        "variasi_r": ("Variasi r (h tetap)", tabel_skenario([H_ACUAN], VARIASI_R)),
+        "kombinasi": ("Kombinasi h dan r", tabel_skenario(VARIASI_H, VARIASI_R)),
+    }
+    for nama_file, (judul, df) in skenario.items():
+        cetak_tabel(judul, df)
+        df.to_csv(FOLDER_HASIL / f"{nama_file}.csv", index=False)
+
+    Re_maks = skenario["kombinasi"][1]["Re"].max()
+    print(f"\nRe maksimum: {Re_maks:.0f} ({rezim_aliran(Re_maks)})")
+
+    verifikasi()
+    grafik_variasi_h()
+    grafik_variasi_r()
+    grafik_profil_kecepatan()
+
+    print(f"\nHasil tersimpan di folder: {FOLDER_HASIL.resolve()}")
+    print("Hasil adalah model ideal, bukan prediksi klinis.")
+
+    if TAMPILKAN_GRAFIK:
+        plt.show()
+
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+
+\end{document}
