@@ -1,0 +1,294 @@
+
+
+*******************************************************************************
+Mon Dec 14 11:26:24 2026
+
+
+FIT:    data read from OUT."slope_h.dat" using (log10($1)):(log10($2))
+        format = x:z
+        #datapoints = 3
+        residuals are weighted equally (unit weight)
+
+function used for fitting: a1+b1*x
+fitted parameters initialized with current variable values
+
+Warning: Initial value of parameter 'a1' is zero.
+BREAK: Singular matrix in Invert_RtR
+
+*******************************************************************************
+Mon Dec 14 11:26:34 2026
+
+
+FIT:    data read from OUT."slope_h.dat" using (log10($1)):(log10($2))
+        format = x:z
+        #datapoints = 3
+        residuals are weighted equally (unit weight)
+
+function used for fitting: a1+b1*x
+fitted parameters initialized with current variable values
+
+Warning: Initial value of parameter 'a1' is zero.
+BREAK: Singular matrix in Invert_RtR
+
+*******************************************************************************
+Mon Dec 14 11:26:38 2026
+
+
+FIT:    data read from OUT."slope_h.dat" using (log10($1)):(log10($2))
+        format = x:z
+        #datapoints = 3
+        residuals are weighted equally (unit weight)
+
+function used for fitting: a1+b1*x
+fitted parameters initialized with current variable values
+
+   5 5.1947444238e-11  -1.12e-04  5.88e-06    9.619106e-01   9.999573e-01
+
+After 5 iterations the fit converged.
+final sum of squares of residuals : 5.19474e-11
+rel. change during last iteration : -1.12409e-09
+
+degrees of freedom    (FIT_NDF)                        : 1
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 7.20746e-06
+variance of residuals (reduced chisquare) = WSSR/ndf   : 5.19474e-11
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a1              = 0.961911         +/- 1.866e-05    (0.00194%)
+b1              = 0.999957         +/- 3.37e-05     (0.00337%)
+
+correlation matrix of the fit parameters:
+                a1     b1     
+a1              1.000 
+b1              0.975  1.000 
+
+
+*******************************************************************************
+Mon Dec 14 11:26:38 2026
+
+
+FIT:    data read from OUT."slope_r.dat" using (log10($1)):(log10($2))
+        format = x:z
+        #datapoints = 3
+        residuals are weighted equally (unit weight)
+
+function used for fitting: a2+b2*x
+fitted parameters initialized with current variable values
+
+   5 4.3492104920e-10   0.00e+00  4.56e+00   -2.652878e-01   3.999783e+00
+
+After 5 iterations the fit converged.
+final sum of squares of residuals : 4.34921e-10
+rel. change during last iteration : 0
+
+degrees of freedom    (FIT_NDF)                        : 1
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 2.08548e-05
+variance of residuals (reduced chisquare) = WSSR/ndf   : 4.34921e-10
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a2              = -0.265288        +/- 1.94e-05     (0.007314%)
+b2              = 3.99978          +/- 0.0001672    (0.00418%)
+
+correlation matrix of the fit parameters:
+                a2     b2     
+a2              1.000 
+b2             -0.784  1.000 
+
+
+*******************************************************************************
+Mon Dec 14 21:27:42 2026
+
+
+FIT:    data read from OUT."slope_h.dat" using (log10($1)):(log10($2))
+        format = x:z
+        #datapoints = 3
+        residuals are weighted equally (unit weight)
+
+function used for fitting: a1+b1*x
+fitted parameters initialized with current variable values
+
+   5 5.1947444238e-11  -1.12e-04  5.88e-06    9.619106e-01   9.999573e-01
+
+After 5 iterations the fit converged.
+final sum of squares of residuals : 5.19474e-11
+rel. change during last iteration : -1.12409e-09
+
+degrees of freedom    (FIT_NDF)                        : 1
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 7.20746e-06
+variance of residuals (reduced chisquare) = WSSR/ndf   : 5.19474e-11
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a1              = 0.961911         +/- 1.866e-05    (0.00194%)
+b1              = 0.999957         +/- 3.37e-05     (0.00337%)
+
+correlation matrix of the fit parameters:
+                a1     b1     
+a1              1.000 
+b1              0.975  1.000 
+
+
+*******************************************************************************
+Mon Dec 14 21:27:42 2026
+
+
+FIT:    data read from OUT."slope_r.dat" using (log10($1)):(log10($2))
+        format = x:z
+        #datapoints = 3
+        residuals are weighted equally (unit weight)
+
+function used for fitting: a2+b2*x
+fitted parameters initialized with current variable values
+
+   5 4.3492104920e-10   0.00e+00  4.56e+00   -2.652878e-01   3.999783e+00
+
+After 5 iterations the fit converged.
+final sum of squares of residuals : 4.34921e-10
+rel. change during last iteration : 0
+
+degrees of freedom    (FIT_NDF)                        : 1
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 2.08548e-05
+variance of residuals (reduced chisquare) = WSSR/ndf   : 4.34921e-10
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a2              = -0.265288        +/- 1.94e-05     (0.007314%)
+b2              = 3.99978          +/- 0.0001672    (0.00418%)
+
+correlation matrix of the fit parameters:
+                a2     b2     
+a2              1.000 
+b2             -0.784  1.000 
+
+
+*******************************************************************************
+Mon Dec 14 21:27:47 2026
+
+
+FIT:    data read from OUT."slope_h.dat" using (log10($1)):(log10($2))
+        format = x:z
+        #datapoints = 3
+        residuals are weighted equally (unit weight)
+
+function used for fitting: a1+b1*x
+fitted parameters initialized with current variable values
+
+   5 5.1947444238e-11  -1.12e-04  5.88e-06    9.619106e-01   9.999573e-01
+
+After 5 iterations the fit converged.
+final sum of squares of residuals : 5.19474e-11
+rel. change during last iteration : -1.12409e-09
+
+degrees of freedom    (FIT_NDF)                        : 1
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 7.20746e-06
+variance of residuals (reduced chisquare) = WSSR/ndf   : 5.19474e-11
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a1              = 0.961911         +/- 1.866e-05    (0.00194%)
+b1              = 0.999957         +/- 3.37e-05     (0.00337%)
+
+correlation matrix of the fit parameters:
+                a1     b1     
+a1              1.000 
+b1              0.975  1.000 
+
+
+*******************************************************************************
+Mon Dec 14 21:27:47 2026
+
+
+FIT:    data read from OUT."slope_r.dat" using (log10($1)):(log10($2))
+        format = x:z
+        #datapoints = 3
+        residuals are weighted equally (unit weight)
+
+function used for fitting: a2+b2*x
+fitted parameters initialized with current variable values
+
+   5 4.3492104920e-10   0.00e+00  4.56e+00   -2.652878e-01   3.999783e+00
+
+After 5 iterations the fit converged.
+final sum of squares of residuals : 4.34921e-10
+rel. change during last iteration : 0
+
+degrees of freedom    (FIT_NDF)                        : 1
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 2.08548e-05
+variance of residuals (reduced chisquare) = WSSR/ndf   : 4.34921e-10
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a2              = -0.265288        +/- 1.94e-05     (0.007314%)
+b2              = 3.99978          +/- 0.0001672    (0.00418%)
+
+correlation matrix of the fit parameters:
+                a2     b2     
+a2              1.000 
+b2             -0.784  1.000 
+
+
+*******************************************************************************
+Mon Dec 14 21:29:18 2026
+
+
+FIT:    data read from OUT."slope_h.dat" using (log10($1)):(log10($2))
+        format = x:z
+        #datapoints = 3
+        residuals are weighted equally (unit weight)
+
+function used for fitting: a1+b1*x
+fitted parameters initialized with current variable values
+
+   5 5.1947444238e-11  -1.12e-04  5.88e-06    9.619106e-01   9.999573e-01
+
+After 5 iterations the fit converged.
+final sum of squares of residuals : 5.19474e-11
+rel. change during last iteration : -1.12409e-09
+
+degrees of freedom    (FIT_NDF)                        : 1
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 7.20746e-06
+variance of residuals (reduced chisquare) = WSSR/ndf   : 5.19474e-11
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a1              = 0.961911         +/- 1.866e-05    (0.00194%)
+b1              = 0.999957         +/- 3.37e-05     (0.00337%)
+
+correlation matrix of the fit parameters:
+                a1     b1     
+a1              1.000 
+b1              0.975  1.000 
+
+
+*******************************************************************************
+Mon Dec 14 21:29:18 2026
+
+
+FIT:    data read from OUT."slope_r.dat" using (log10($1)):(log10($2))
+        format = x:z
+        #datapoints = 3
+        residuals are weighted equally (unit weight)
+
+function used for fitting: a2+b2*x
+fitted parameters initialized with current variable values
+
+   5 4.3492104920e-10   0.00e+00  4.56e+00   -2.652878e-01   3.999783e+00
+
+After 5 iterations the fit converged.
+final sum of squares of residuals : 4.34921e-10
+rel. change during last iteration : 0
+
+degrees of freedom    (FIT_NDF)                        : 1
+rms of residuals      (FIT_STDFIT) = sqrt(WSSR/ndf)    : 2.08548e-05
+variance of residuals (reduced chisquare) = WSSR/ndf   : 4.34921e-10
+
+Final set of parameters            Asymptotic Standard Error
+=======================            ==========================
+a2              = -0.265288        +/- 1.94e-05     (0.007314%)
+b2              = 3.99978          +/- 0.0001672    (0.00418%)
+
+correlation matrix of the fit parameters:
+                a2     b2     
+a2              1.000 
+b2             -0.784  1.000 

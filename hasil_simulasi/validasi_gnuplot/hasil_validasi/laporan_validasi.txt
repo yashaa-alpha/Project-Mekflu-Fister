@@ -1,0 +1,112 @@
+================================================================
+ VALIDASI GNUPLOT - Paper Aliran & Tetesan Infus (gravity-fed)
+ gnuplot 6.0  |  rho=1005.2  mu=1.07e-3  L=2.00  Vd=5e-8
+================================================================
+
+[A] Tabel 2 - kasus acuan h=0.30 m, r=1.50 mm
+  besaran                        model(gnuplot)          paper  galat rel.  status
+  dP (Pa)                              2958.304       2958.304   0.00e+00%  LOLOS
+  Q (mL/s)                             2.748235       2.748235   5.61e-06%  LOLOS
+  v (m/s)                             0.3887957       0.388796   6.64e-05%  LOLOS
+  Re                                    1095.75        1095.75   3.93e-06%  LOLOS
+  f (tetes/s)                           54.9647        54.9647   5.61e-06%  LOLOS
+
+[B1] Tabel 3 - variasi h (r = 1.50 mm)
+  besaran                        model(gnuplot)          paper  galat rel.  status
+  h=0.20 dP (Pa)                       1972.202         1972.2   1.22e-04%  LOLOS
+  h=0.20 Q (mL/s)                      1.832157         1.8322   2.36e-03%  LOLOS
+  h=0.20 f (tetes/s)                   36.64314         36.643   3.69e-04%  LOLOS
+  h=0.20 Re                               730.5          730.5   5.20e-06%  LOLOS
+  h=0.30 dP (Pa)                       2958.304         2958.3   1.22e-04%  LOLOS
+  h=0.30 Q (mL/s)                      2.748235         2.7482   1.28e-03%  LOLOS
+  h=0.30 f (tetes/s)                    54.9647         54.965   5.40e-04%  LOLOS
+  h=0.30 Re                             1095.75        1095.75   5.20e-06%  LOLOS
+  h=0.40 dP (Pa)                       3944.405         3944.4   1.22e-04%  LOLOS
+  h=0.40 Q (mL/s)                      3.664314         3.6643   3.69e-04%  LOLOS
+  h=0.40 f (tetes/s)                   73.28627         73.286   3.69e-04%  LOLOS
+  h=0.40 Re                                1461           1461   5.20e-06%  LOLOS
+
+[B2] Tabel 4 - variasi r (h = 0.30 m)
+  besaran                        model(gnuplot)          paper  galat rel.  status
+  r=1.00 Q (mL/s)                     0.5428613         0.5429   7.13e-03%  LOLOS
+  r=1.00 f (tetes/s)                   10.85723         10.857   2.08e-03%  LOLOS
+  r=1.00 Re                            324.6666         324.67   1.03e-03%  LOLOS
+  r=1.25 Q (mL/s)                      1.325345         1.3253   3.39e-03%  LOLOS
+  r=1.25 f (tetes/s)                    26.5069         26.507   3.86e-04%  LOLOS
+  r=1.25 Re                            634.1146         634.11   7.18e-04%  LOLOS
+  r=1.50 Q (mL/s)                      2.748235         2.7482   1.28e-03%  LOLOS
+  r=1.50 f (tetes/s)                    54.9647         54.965   5.40e-04%  LOLOS
+  r=1.50 Re                             1095.75        1095.75   5.20e-06%  LOLOS
+
+[B3] Tabel 5 - sembilan kombinasi h dan r
+  besaran                        model(gnuplot)          paper  galat rel.  status
+  h=0.20 r=1.00 Q                     0.3619075         0.3619   2.08e-03%  LOLOS
+  h=0.20 r=1.00 f                       7.23815          7.238   2.08e-03%  LOLOS
+  h=0.20 r=1.00 Re                     216.4444         216.44   2.05e-03%  LOLOS
+  h=0.30 r=1.00 Q                     0.5428613         0.5429   7.13e-03%  LOLOS
+  h=0.30 r=1.00 f                      10.85723         10.857   2.08e-03%  LOLOS
+  h=0.30 r=1.00 Re                     324.6666         324.67   1.03e-03%  LOLOS
+  h=0.40 r=1.00 Q                      0.723815         0.7238   2.08e-03%  LOLOS
+  h=0.40 r=1.00 f                       14.4763         14.476   2.08e-03%  LOLOS
+  h=0.40 r=1.00 Re                     432.8889         432.89   2.62e-04%  LOLOS
+  h=0.20 r=1.25 Q                     0.8835633         0.8836   4.16e-03%  LOLOS
+  h=0.20 r=1.25 f                      17.67127         17.671   1.50e-03%  LOLOS
+  h=0.20 r=1.25 Re                      422.743         422.74   7.18e-04%  LOLOS
+  h=0.30 r=1.25 Q                      1.325345         1.3253   3.39e-03%  LOLOS
+  h=0.30 r=1.25 f                       26.5069         26.507   3.86e-04%  LOLOS
+  h=0.30 r=1.25 Re                     634.1146         634.11   7.18e-04%  LOLOS
+  h=0.40 r=1.25 Q                      1.767127         1.7671   1.50e-03%  LOLOS
+  h=0.40 r=1.25 f                      35.34253         35.343   1.33e-03%  LOLOS
+  h=0.40 r=1.25 Re                     845.4861         845.49   4.65e-04%  LOLOS
+  h=0.20 r=1.50 Q                      1.832157         1.8322   2.36e-03%  LOLOS
+  h=0.20 r=1.50 f                      36.64314         36.643   3.69e-04%  LOLOS
+  h=0.20 r=1.50 Re                        730.5          730.5   5.20e-06%  LOLOS
+  h=0.30 r=1.50 Q                      2.748235         2.7482   1.28e-03%  LOLOS
+  h=0.30 r=1.50 f                       54.9647         54.965   5.40e-04%  LOLOS
+  h=0.30 r=1.50 Re                      1095.75        1095.75   5.20e-06%  LOLOS
+  h=0.40 r=1.50 Q                      3.664314         3.6643   3.69e-04%  LOLOS
+  h=0.40 r=1.50 f                      73.28627         73.286   3.69e-04%  LOLOS
+  h=0.40 r=1.50 Re                         1461           1461   5.20e-06%  LOLOS
+
+[C] Klaim tambahan di teks paper
+  besaran                        model(gnuplot)          paper  galat rel.  status
+  rasio Qmax/Qmin (Sec 5.3)              10.125         10.125   1.75e-14%  LOLOS
+  h 2x -> rasio Q (Sec 4.2)                   2              2   0.00e+00%  LOLOS
+  r 1.5x -> rasio Q                      5.0625         5.0625   1.75e-14%  LOLOS
+  kenaikan Q akibat r +50 (%)            406.25         406.25   2.80e-14%  LOLOS
+  sensitivitas S_h                            1              1   6.68e-09%  LOLOS
+  sensitivitas S_r                            4              4   6.19e-10%  LOLOS
+  r=1.00 v_maks (m/s)                 0.3455962         0.3456   1.10e-03%  LOLOS
+  r=1.00 v_rata (m/s)                 0.1727981         0.1728   1.10e-03%  LOLOS
+  r=1.00 v_maks/v_rata                        2              2   1.11e-14%  LOLOS
+  r=1.25 v_maks (m/s)                 0.5399941           0.54   1.10e-03%  LOLOS
+  r=1.25 v_rata (m/s)                  0.269997           0.27   1.10e-03%  LOLOS
+  r=1.25 v_maks/v_rata                        2              2   0.00e+00%  LOLOS
+  r=1.50 v_maks (m/s)                 0.7775915         0.7776   1.10e-03%  LOLOS
+  r=1.50 v_rata (m/s)                 0.3887957         0.3888   1.10e-03%  LOLOS
+  r=1.50 v_maks/v_rata                        2              2   0.00e+00%  LOLOS
+  T_min = 1/f_maks (ms)                13.64512          13.64   3.75e-02%  BEDA
+  kuantisasi 0.1ms/Tmin (%)           0.7328627           0.73   3.92e-01%  LOLOS
+  respons min 10*f_maks (Hz)           732.8627            733   1.87e-02%  LOLOS
+  Re maksimum (< 2300)                     1461           1461   5.20e-06%  LOLOS
+  f minimum (tetes/s)                   7.23815          7.238   2.08e-03%  LOLOS
+  f maksimum (tetes/s)                 73.28627         73.286   3.69e-04%  LOLOS
+
+[D] Silang-cek gnuplot vs keluaran simulasi_infus.py (kombinasi.csv, presisi penuh)
+  besaran                            maks galat rel (%)         status
+  dP                                      0.000e+00   LOLOS
+  Q                                       0.000e+00   LOLOS
+  v                                       1.606e-14   LOLOS
+  Re                                      1.751e-14   LOLOS
+  f                                       1.636e-14   LOLOS
+
+[E] Eksponen dari fit log-log atas angka Q yang dicetak paper
+  Q ~ h^n : n = 1.0000 +/- 0.0000   (teori 1)  LOLOS
+  Q ~ r^n : n = 3.9998 +/- 0.0002   (teori 4)  LOLOS
+
+================================================================
+ RINGKASAN: 80 dari 81 pemeriksaan LOLOS
+================================================================
+ Catatan: ini verifikasi matematis-komputasional (implementasi ketiga
+ yang independen), bukan validasi eksperimen. Validasi fisik butuh
+ data Q hasil ukur (lihat Eq. 11 paper).
