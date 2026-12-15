@@ -1,0 +1,830 @@
+% =====================================================================
+% Pemodelan Pengaruh Beda Ketinggian dan Jari-jari Selang terhadap
+% Debit dan Frekuensi Tetesan pada Sistem Infus Gravitasi
+% Template: IEEEtran (journal), kompiler: pdfLaTeX (default Overleaf).
+% Semua grafik digambar dengan TikZ/pgfplots. Tiga gambar PNG perlu
+% diunggah: infus_set.png, drip_chamber.png, sensor_optik.png
+% =====================================================================
+\documentclass[journal,onecolumn]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[indonesian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\setlist{nosep,leftmargin=1.4em}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!50!black},
+  numbers=left,numberstyle=\tiny\color{gray},numbersep=4pt,
+  breaklines=true,frame=single,rulecolor=\color{gray!50},
+  showstringspaces=false,columns=fullflexible,keepspaces=true
+}
+
+\newcommand{\dd}{\,\mathrm{d}}
+
+\hyphenation{in-fus fre-kuen-si te-tes-an}
+
+% ---------------------------------------------------------------------
+\begin{document}
+
+\title{Pemodelan Pengaruh Perbedaan Ketinggian dan Jari-Jari Selang terhadap Debit Aliran serta Frekuensi Tetesan pada Sistem Infus Gravitasi}
+
+\author{\IEEEauthorblockN{Ryanil Mahbubi\textsuperscript{1}, Leandra Fawwaz Himaseta\textsuperscript{1}}
+\IEEEauthorblockA{\textsuperscript{1}Departemen Teknik Instrumentasi, Fakultas Vokasi, Institut Teknologi Sepuluh Nopember, Indonesia\\
+NRP: Ryanil Mahbubi 2042261038; Leandra Fawwaz Himaseta 2042261091\\
+Dosen pembimbing: Ahmad Radhy, S.Si., M.Si.\\
+Korespondensi: \texttt{ryanilmahbubii@gmail.com}, \texttt{leandrafawwaz@gmail.com}\\
+Applied Physics (Fisika Terapan), Kelas C -- Proyek Mekanika Fluida, 12 Desember 2026}}
+
+\markboth{Proyek Fisika Terapan -- Mekanika Fluida, Desember 2026}%
+{Mahbubi \MakeLowercase{\textit{et al.}}: Debit dan Frekuensi Tetesan pada Infus Gravitasi}
+
+\maketitle
+
+% ---------------------------------------------------------------------
+\begin{abstract}
+Penelitian ini memodelkan debit dan memperkirakan frekuensi tetesan teoritis pada sistem infus gravitasi dengan memakai tekanan hidrostatik dan persamaan Hagen--Poiseuille. Dua variabel bebas ditinjau: beda ketinggian $h$ antara permukaan cairan di wadah dan ujung keluaran selang, serta jari-jari dalam selang $r$. Pengaruh keduanya terhadap debit volumetrik $Q$ dan frekuensi tetesan $f$ dievaluasi untuk larutan NaCl 0,9\% pada suhu $20^\circ$C dengan $\rho = 1005{,}2$ kg/m$^3$ dan $\mu = 1{,}07\times10^{-3}$ Pa$\cdot$s. Model diimplementasikan dalam Python dan diverifikasi terhadap perhitungan manual. Pada kasus acuan ($h=0{,}30$ m, $r=1{,}50$ mm, $L=2{,}00$ m), model memberikan $Q = 2{,}748$ mL/s dan $f \approx 54{,}96$ tetes/s dengan $Re \approx 1096$, sehingga asumsi laminar terpenuhi. Eksperimen numerik menegaskan $Q \propto h$ dan $Q \propto r^4$, sehingga sensitivitas relatif debit terhadap $r$ empat kali sensitivitasnya terhadap $h$. Frekuensi tetesan yang tinggi menunjukkan bahwa model selang tunggal ideal mengabaikan hambatan komponen perangkat nyata. Sebagai tindak lanjut, diusulkan rantai pengukuran konseptual frekuensi tetesan berbasis sensor optik inframerah. Model ini bukan panduan untuk mengatur laju atau dosis infus pasien.
+\end{abstract}
+
+\begin{IEEEkeywords}
+infus gravitasi, Hagen--Poiseuille, tekanan hidrostatik, debit, frekuensi tetesan, simulasi Python, sensor optik.
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Pendahuluan}
+\subsection{Latar Belakang}
+\IEEEPARstart{S}{istem} infus gravitasi memanfaatkan beda ketinggian antara permukaan cairan di wadah dan ujung keluaran selang untuk menghasilkan tekanan pendorong. Cairan mengalir melalui selang yang memberikan hambatan viskos, lalu membentuk tetesan pada ruang tetes. Fenomena ini dapat dikaji melalui tekanan hidrostatik, aliran laminar dalam pipa, debit volumetrik, dan frekuensi tetesan.
+
+Geometri selang, khususnya jari-jari dalamnya, sangat memengaruhi hambatan aliran. Penelitian ini memodelkan pengaruh beda ketinggian cairan dan jari-jari dalam selang terhadap debit dan frekuensi tetesan dengan tekanan hidrostatik dan persamaan Hagen--Poiseuille, kemudian mengimplementasikan model tersebut dalam simulasi Python.
+
+\subsection{Rumusan Masalah dan Tujuan}
+Pertanyaan utama penelitian ini adalah bagaimana beda ketinggian permukaan cairan dan jari-jari dalam selang memengaruhi debit dan frekuensi tetesan pada sistem infus gravitasi berdasarkan model mekanika fluida ideal. Pertanyaan pendukungnya:
+\begin{enumerate}
+  \item Bagaimana ketinggian memengaruhi tekanan hidrostatik?
+  \item Bagaimana jari-jari selang memengaruhi debit menurut Hagen--Poiseuille?
+  \item Bagaimana debit memengaruhi frekuensi tetesan jika setiap tetes bervolume tetap?
+  \item Apa batas keberlakuan model ideal?
+\end{enumerate}
+Tujuannya adalah (i) memodelkan tekanan pendorong dari beda ketinggian, (ii) menganalisis pengaruh jari-jari selang terhadap debit, (iii) menghubungkan debit dengan frekuensi tetesan, (iv) mengimplementasikan model dalam Python, dan (v) mengevaluasi asumsi serta batas model.
+
+\subsection{Batas Sistem}
+Model dibatasi pada satu wadah, satu selang lurus berpenampang lingkaran, dan satu keluaran yang mengalir ke tekanan atmosfer. Ketinggian $h$ didefinisikan sebagai jarak vertikal dari permukaan cairan di wadah ke ujung keluaran selang. Model tidak memasukkan hambatan tambahan dari klem rol, filter, konektor, ruang tetes, kateter, maupun pembuluh darah. Pembentukan tetesan tidak dimodelkan secara rinci; volume tetes merupakan parameter masukan.
+
+Gambar~\ref{fig:set} memperlihatkan set infus gravitasi tipikal dan bagian yang dimasukkan ke dalam model.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.4\columnwidth]{infus_set.png}
+\caption{Set infus gravitasi tipikal. Pada model ideal, kantong salin berperan sebagai wadah dan selang infus sebagai satu selang lurus; ruang tetes (hambatan), klem rol, konektor, dan kateter diabaikan. Sumber gambar: [ilustrasi penulis / kredit].}
+\label{fig:set}
+\end{figure}
+
+% =====================================================================
+\section{Tinjauan Pustaka dan Parameter}
+\subsection{Pustaka Utama}
+Simon dkk.\ \cite{simon} menyajikan model matematis dan fisis aliran keluar infus gravitasi, termasuk pengaruh perubahan tinggi cairan serta perubahan perangkat dan selang seiring waktu. Ko dkk.\ \cite{ko} mengukur viskositas beberapa cairan infus dan melaporkan viskositas kristaloid sekitar 1,07--1,12 mPa$\cdot$s. Jayanthi dan Dabke \cite{jayanthi} mendukung ketergantungan debit pada pangkat empat jari-jari dan kebalikan panjang, serta membandingkan prediksi ideal dengan hasil uji. Elad dkk.\ \cite{elad} menelaah hambatan hidrodinamik komponen sistem infus, yang mendukung pembahasan batas model selang tunggal.
+
+Studi-studi tersebut sebagian besar membahas aliran keluar infus gravitasi, viskositas fluida, geometri kanula, dan hambatan komponen sebagai topik terpisah. Celah yang dijawab di sini adalah perlakuan terpadu dan dapat direproduksi: beda ketinggian dan jari-jari dalam selang divariasikan dalam satu model ideal, sensitivitas relatif debit terhadap masing-masing variabel dikuantifikasi, frekuensi tetesan teoritis diturunkan dari debit, dan rantai pengukuran konseptual frekuensi tetesan diusulkan untuk menghubungkan model dengan instrumentasi. Cakupan dibatasi pada model ideal, dan tidak ada klaim kebaruan terhadap studi eksperimental perangkat nyata.
+
+\subsection{Fluida Acuan dan Parameter Geometri}
+Fluida acuan adalah larutan NaCl 0,9\% (salin normal) pada suhu acuan $20^\circ$C. Massa jenis diambil dari spesifikasi pemasok \cite{chempur} dan viskositas dari Ko dkk.\ \cite{ko}. Sebagai geometri acuan dipakai contoh spesifikasi set infus dari dokumen FDA \cite{fda}: diameter dalam 3,0 mm, panjang selang 200 cm, dan faktor tetes 20 tetes/mL. Nilai-nilai ini milik satu produk tertentu dan bukan dimensi universal. Volume tetes nominal diperoleh dari $V_d = 1/(20\ \text{tetes/mL}) = 0{,}05$ mL/tetes; ini adalah konversi faktor tetes, bukan pengukuran langsung pembentukan tetesan.
+
+Gambar~\ref{fig:drip} mengilustrasikan hubungan faktor tetes dengan volume tetes nominal.
+
+Karena panjang selang, diameter dalam, dan faktor tetes berasal dari satu dokumen FDA contoh, sedangkan massa jenis dan viskositas berasal dari dua sumber lain, hasil harus dibaca sebagai kasus acuan model ideal, bukan perilaku satu perangkat infus nyata yang terkonfirmasi. Konsistensi sumber (produk dan suhu yang sama) masih perlu dikonfirmasi pada penelitian lanjutan.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[height=6.5cm]{drip_chamber.png}
+\caption{Ruang tetes dengan tetesan yang terbentuk pada nosel dan tetesan yang jatuh. Dengan faktor tetes 20 tetes/mL, 20 tetes $\approx$ 1 mL sehingga $V_d = 0{,}05$ mL (nominal); nilai ini diperoleh dari faktor tetes, bukan dari pengukuran pembentukan tetesan. Sumber gambar: [ilustrasi penulis / kredit].}
+\label{fig:drip}
+\end{figure}
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.1}
+\caption{Parameter Acuan Model}
+\label{tab:param}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Parameter & Simbol & Nilai & Sumber \\
+\midrule
+Gravitasi & $g$ & 9,81 m/s$^2$ & Konstanta \\
+Massa jenis & $\rho$ & 1005,2 kg/m$^3$ & \cite{chempur}, 20$^\circ$C \\
+Viskositas & $\mu$ & $1{,}07\times10^{-3}$ Pa$\cdot$s & \cite{ko} \\
+Panjang selang & $L$ & 2,00 m & \cite{fda} \\
+Diameter dalam & $D$ & 3,00 mm & \cite{fda} \\
+Jari-jari dalam & $r$ & 1,50 mm & $D/2$ \\
+Faktor tetes & $N$ & 20 tetes/mL & \cite{fda} \\
+Volume tetes & $V_d$ & $5\times10^{-8}$ m$^3$ & $1/N$ \\
+Suhu acuan & $T$ & 20$^\circ$C & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Variabel Penelitian}
+Variabel bebas adalah $h$ dan $r$; variabel terikat adalah debit $Q$ dan frekuensi tetesan $f$. Viskositas $\mu$, panjang $L$, massa jenis $\rho$, gravitasi $g$, dan volume tetes $V_d$ dijaga sebagai variabel kontrol. Variasi viskositas dapat dikembangkan sebagai studi tambahan di luar dua variabel bebas utama. Nilai yang dipakai dalam eksperimen numerik adalah $h \in \{0{,}20;\,0{,}30;\,0{,}40\}$ m dan $r \in \{1{,}00;\,1{,}25;\,1{,}50\}$ mm.
+
+% =====================================================================
+\section{Model Fisis}
+\subsection{Asumsi}
+Model memakai asumsi berikut: (1) fluida Newtonian dan tak termampatkan dengan $\rho$ dan $\mu$ tetap; (2) selang lurus, kaku, berpenampang lingkaran, dengan jari-jari seragam; (3) aliran tunak, laminar, dan berkembang penuh; (4) kondisi tanpa selip berlaku di dinding; (5) tekanan pada permukaan wadah dan pada keluaran adalah tekanan atmosfer; (6) permukaan wadah dijaga tetap dan rugi-rugi lokal diabaikan; (7) volume setiap tetes tetap dan diberikan sebagai masukan. Gambar~\ref{fig:skema} mendefinisikan $h$, $L$, dan $r$.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[scale=0.95,>=stealth]
+  % wadah
+  \draw[rounded corners,draw=blue!60,fill=blue!5] (0,2.4) rectangle (2.2,3.7);
+  \fill[blue!20] (0.02,2.42) rectangle (2.18,3.2);
+  \draw[blue!70!black,thick] (0.02,3.2)--(2.18,3.2);
+  \node[font=\scriptsize\bfseries] at (1.1,2.8) {Wadah};
+  \node[font=\scriptsize,above] at (1.1,3.7) {permukaan: $P=P_\text{atm}$};
+  % selang
+  \draw[very thick,blue!60] (0.4,2.4)--(0.4,1.7)--(4.4,1.7)--(4.4,0.2);
+  \draw[->,blue!70] (2.6,1.95)--(3.6,1.95) node[midway,above,font=\scriptsize]{aliran};
+  % beda ketinggian h
+  \draw[dashed,gray] (-0.7,3.2)--(0,3.2);
+  \draw[dashed,gray] (-0.7,0.2)--(4.4,0.2);
+  \draw[<->,orange!80!black,thick] (-0.5,3.2)--(-0.5,0.2) node[midway,left]{$h$};
+  % panjang L
+  \draw[<->,gray!70!black] (0.4,1.35)--(4.4,1.35) node[midway,below,font=\scriptsize]{panjang $L$};
+  % keluaran dan tetesan
+  \fill[blue!60] (4.4,-0.1) circle (0.07);
+  \fill[blue!60] (4.4,-0.4) circle (0.07);
+  \node[right,font=\scriptsize,align=left] at (4.5,0.2) {keluaran:\\$P=P_\text{atm}$};
+  % penampang
+  \draw[fill=blue!20] (2.2,0.62) circle (0.28);
+  \draw[thick] (2.2,0.62)--(2.48,0.62);
+  \node[right,font=\scriptsize] at (2.5,0.62) {$r$};
+\end{tikzpicture}
+\caption{Definisi besaran geometri pada model ideal: beda ketinggian $h$ antara permukaan wadah dan ujung keluaran selang, panjang selang $L$, dan jari-jari dalam $r$ (ditunjukkan pada penampang selang).}
+\label{fig:skema}
+\end{figure}
+
+\subsection{Tekanan Hidrostatik}
+Tekanan hidrostatik pada kedalaman $h$ adalah $P=\rho g h$. Karena permukaan wadah dan keluaran sama-sama bertekanan atmosfer, beda tekanan efektif yang mendorong cairan adalah
+\begin{equation}
+  \Delta P = \rho g h .
+  \label{eq:dp}
+\end{equation}
+
+\subsection{Persamaan Hagen--Poiseuille}
+Tinjau elemen fluida silinder berjari-jari $s$ dan panjang $L$ (Gambar~\ref{fig:elemen}). Untuk aliran tunak dan berkembang penuh, gaya tekan $\Delta P\,\pi s^2$ diimbangi oleh gaya geser $\tau\,2\pi s L$, sehingga
+\begin{equation}
+  \tau = \frac{\Delta P\, s}{2L}.
+\end{equation}
+Untuk fluida Newtonian, $\tau = -\mu\, \mathrm{d}u/\mathrm{d}s$, maka
+\begin{equation}
+  \frac{\mathrm{d}u}{\mathrm{d}s} = -\frac{\Delta P}{2\mu L}\,s
+  \;\Rightarrow\;
+  u = -\frac{\Delta P}{4\mu L}\,s^2 + C .
+\end{equation}
+Kondisi tanpa selip $u(r)=0$ memberikan $C = \Delta P\, r^2/(4\mu L)$, sehingga profil kecepatan berbentuk parabola:
+\begin{equation}
+  u(s) = \frac{\Delta P}{4\mu L}\left(r^2 - s^2\right).
+  \label{eq:profil}
+\end{equation}
+Debit diperoleh dengan mengintegralkan kecepatan pada penampang, dengan $\mathrm{d}A = 2\pi s\,\mathrm{d}s$:
+\begin{align}
+  Q &= 2\pi\int_0^r u(s)\,s\,\dd s
+     = \frac{\pi \Delta P}{2\mu L}\int_0^r \left(r^2 s - s^3\right)\dd s \nonumber\\
+    &= \frac{\pi r^4 \Delta P}{8\mu L}.
+  \label{eq:hp}
+\end{align}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[scale=0.8,>=stealth]
+  \fill[blue!6] (0,-1) rectangle (4.5,1);
+  \fill[blue!6] (4.5,0) ellipse (0.3 and 1);
+  \draw[thick] (0,1)--(4.5,1);
+  \draw[thick] (0,-1)--(4.5,-1);
+  \draw[thick] (0,0) ellipse (0.3 and 1);
+  \draw[thick] (4.5,0) ellipse (0.3 and 1);
+  \draw[dash dot,gray] (-0.3,0)--(4.8,0);
+  \draw[dashed,thick,blue!60!black] (0.3,-0.5) rectangle (4.2,0.5);
+  \node[font=\scriptsize] at (2.9,-0.25) {elemen fluida, aliran $\rightarrow$};
+  % tekanan
+  \draw[->,very thick,red!70!black] (-1.0,0)--(0.1,0) node[pos=0.4,above]{$P_1$};
+  \draw[->,very thick,red!70!black] (5.6,0)--(4.4,0) node[pos=0.5,above]{$P_2$};
+  % jari-jari
+  \draw[<->] (1.0,0)--(1.0,0.5) node[midway,left,font=\scriptsize]{$s$};
+  \draw[<->] (1.7,0)--(1.7,1) node[midway,right,font=\scriptsize]{$r$};
+  % tegangan geser
+  \draw[->,thick,green!50!black] (4.0,0.72)--(2.8,0.72) node[midway,above,font=\scriptsize]{$\tau$};
+  % panjang
+  \draw[<->] (0.3,-1.45)--(4.2,-1.45) node[midway,below,font=\scriptsize]{panjang $L$};
+\end{tikzpicture}
+\caption{Elemen fluida silinder berjari-jari $s$ dan panjang $L$ di dalam selang berjari-jari $r$. Tekanan $P_1$ dan $P_2$ bekerja pada kedua ujung (gaya netto $\Delta P\,\pi s^2$), dan tegangan geser $\tau$ bekerja pada permukaan samping (gaya $\tau\,2\pi s L$).}
+\label{fig:elemen}
+\end{figure}
+
+\subsection{Model Gabungan dan Frekuensi Tetesan}
+Substitusi Pers.~\eqref{eq:dp} ke Pers.~\eqref{eq:hp} memberikan model utama
+\begin{equation}
+  Q = \frac{\pi \rho g h\, r^4}{8\mu L}.
+  \label{eq:Q}
+\end{equation}
+Debit berbanding lurus dengan $h$ dan $r^4$, serta berbanding terbalik dengan $\mu$ dan $L$. Jika setiap tetes bervolume tetap $V_d$, maka $Q = f V_d$, sehingga
+\begin{equation}
+  f = \frac{Q}{V_d} = \frac{\pi \rho g h\, r^4}{8\mu L V_d}.
+  \label{eq:f}
+\end{equation}
+
+\subsection{Pemeriksaan Dimensi}
+Tekanan: $[\Delta P] = (\mathrm{ML^{-3}})(\mathrm{LT^{-2}})(\mathrm{L}) = \mathrm{ML^{-1}T^{-2}}$. Debit: $[Q] = \mathrm{L^4}(\mathrm{ML^{-1}T^{-2}})/[(\mathrm{ML^{-1}T^{-1}})(\mathrm{L})] = \mathrm{L^3T^{-1}}$. Frekuensi: $[f] = \mathrm{L^3T^{-1}}/\mathrm{L^3} = \mathrm{T^{-1}}$. Ketiganya konsisten dengan Pa, m$^3$/s, dan tetes/s.
+
+\subsection{Domain Keberlakuan: Bilangan Reynolds}
+Persamaan Hagen--Poiseuille mensyaratkan aliran laminar. Kecepatan rata-rata dan bilangan Reynolds dihitung dari
+\begin{equation}
+  v = \frac{Q}{\pi r^2}, \qquad Re = \frac{\rho v D}{\mu}, \quad D=2r .
+  \label{eq:re}
+\end{equation}
+Sebagai pedoman praktis, aliran laminar untuk $Re<2300$, transisi untuk $2300$--$4000$, dan turbulen untuk $Re>4000$. Batas ini tidak mutlak, sehingga pemeriksaan diulang untuk setiap kombinasi parameter.
+
+% =====================================================================
+\section{Implementasi dan Verifikasi}
+\subsection{Program Python}
+Model diterjemahkan ke dalam program \texttt{simulasi\_infus.py} (Lampiran A) yang memakai NumPy, pandas, dan Matplotlib. Parameter dapat diubah pada bagian awal kode. Fungsi utamanya adalah \texttt{tekanan\_hidrostatik}, \texttt{debit}, \texttt{kecepatan\_rata}, \texttt{reynolds}, \texttt{frekuensi\_tetes}, \texttt{rezim\_aliran}, \texttt{simulasi}, dan \texttt{tabel\_skenario}. Program memvalidasi bahwa masukan positif dan berhingga, mengekspor empat berkas CSV (kasus acuan, variasi $h$, variasi $r$, dan kombinasi), serta menghasilkan tiga grafik PNG.
+
+\subsection{Verifikasi terhadap Perhitungan Manual}
+Untuk kasus acuan $h=0{,}30$ m dan $r=1{,}50\times10^{-3}$ m, perhitungan manual memberikan $\Delta P = 1005{,}2\times 9{,}81\times 0{,}30 = 2958{,}3036$ Pa dan
+\begin{equation}
+  Q = \frac{\pi (0{,}00150)^4 (2958{,}3036)}{8(0{,}00107)(2{,}00)} = 2{,}748235\times10^{-6}\ \text{m}^3/\text{s}.
+\end{equation}
+Dari sini diperoleh $v = 0{,}388796$ m/s, $Re = 1095{,}7499$, dan $f = 54{,}9647$ tetes/s. Seluruhnya sesuai dengan keluaran Python (Tabel~\ref{tab:verif}). Ini adalah verifikasi matematis-komputasional, bukan validasi eksperimental.
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.1}
+\caption{Perhitungan Manual dan Python untuk Kasus Acuan}
+\label{tab:verif}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrc@{}}
+\toprule
+Besaran & Manual & Python & Hasil \\
+\midrule
+$\Delta P$ (Pa) & 2958,3036 & 2958,3036 & Cocok \\
+$Q$ (mL/s) & 2,748235 & 2,748235 & Cocok \\
+$v$ (m/s) & 0,388796 & 0,388796 & Cocok \\
+$Re$ & 1095,7499 & 1095,7499 & Cocok \\
+$f$ (tetes/s) & 54,9647 & 54,9647 & Cocok \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Uji tren juga terpenuhi: menaikkan $h$ dari 0,20 ke 0,40 m menggandakan $Q$ ($3{,}664314/1{,}832157 \approx 2$), dan menaikkan $r$ dari 1,00 ke 1,50 mm mengalikan $Q$ dengan $1{,}5^4 = 5{,}0625$ ($2{,}748235/0{,}542861 \approx 5{,}0625$).
+
+\subsection{Verifikasi Independen dengan Gnuplot}
+Sebagai pemeriksaan ketiga yang independen terhadap perhitungan manual dan program Python, model yang sama (Pers.~\eqref{eq:dp}, \eqref{eq:hp}, \eqref{eq:Q}, \eqref{eq:f}, dan \eqref{eq:re}) diimplementasikan ulang dalam skrip \emph{gnuplot} \texttt{validasi.gp}. Skrip ini membandingkan seluruh angka yang dicetak pada Tabel~\ref{tab:verif}--\ref{tab:komb} dan klaim di teks (rasio, sensitivitas, profil kecepatan) dengan hasil model, serta menyilangkan hasilnya dengan keluaran CSV dari \texttt{simulasi\_infus.py}. Kriteria lolos adalah selisih tidak lebih dari setengah satuan digit terakhir yang dicetak, sehingga selisih yang tersisa hanya berasal dari pembulatan pada tabel.
+
+Gambar~\ref{fig:parity} menunjukkan bahwa kesembilan kombinasi $Q$ dan $f$ jatuh pada garis $y=x$ antara nilai pada tabel dan nilai model. Gambar~\ref{fig:galat} memperlihatkan bahwa galat relatif model terhadap tabel berada di bawah $10^{-2}\%$ dan sebanding dengan batas pembulatan tabel. Kemiringan log-log dari angka $Q$ yang tercetak adalah $n=1{,}000$ terhadap $h$ dan $n=4{,}000$ terhadap $r$ (Gambar~\ref{fig:loglog}), sesuai dengan $Q\propto h$ dan $Q\propto r^4$.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{fig3_parity_paper_vs_model.png}
+\caption{Perbandingan nilai pada tabel dengan nilai model gnuplot untuk sembilan kombinasi $h$ dan $r$: debit $Q$ (kiri) dan frekuensi tetesan $f$ (kanan). Garis putus-putus adalah $y=x$.}
+\label{fig:parity}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{fig4_galat_relatif.png}
+\caption{Galat relatif model terhadap nilai tabel dibandingkan dengan batas pembulatan tabel, untuk $Q$, $f$, dan $Re$ pada sembilan kombinasi.}
+\label{fig:galat}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{fig7_kemiringan_loglog.png}
+\caption{Kemiringan log-log dari angka $Q$ pada tabel terhadap $h$ (kiri) dan $r$ (kanan).}
+\label{fig:loglog}
+\end{figure}
+
+Verifikasi ini bersifat matematis-komputasional: ia membuktikan bahwa angka dalam laporan konsisten dengan model, bukan bahwa model sesuai dengan perangkat nyata. Validasi fisik tetap memerlukan data $Q$ hasil ukur.
+
+% =====================================================================
+\section{Hasil dan Pembahasan}
+\subsection{Variasi Ketinggian}
+Dengan $r = 1{,}50$ mm, menaikkan $h$ dari 0,20 m ke 0,40 m menaikkan $\Delta P$ dari 1972,20 Pa ke 3944,40 Pa dan debit dari 1,8322 mL/s ke 3,6643 mL/s (Tabel~\ref{tab:vh}, Gambar~\ref{fig:h}). Kenaikan ketinggian 100\% menghasilkan kenaikan debit 100\%, sesuai dengan $Q\propto h$. Frekuensi tetesan teoritis naik sebanding karena $V_d$ dijaga tetap.
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.1}
+\caption{Hasil Variasi Ketinggian ($r=1{,}50$ mm)}
+\label{tab:vh}
+\centering
+\footnotesize
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$h$ (m) & $\Delta P$ (Pa) & $Q$ (mL/s) & $f$ (tetes/s) & $Re$ \\
+\midrule
+0,20 & 1972,20 & 1,8322 & 36,643 & 730,50 \\
+0,30 & 2958,30 & 2,7482 & 54,965 & 1095,75 \\
+0,40 & 3944,40 & 3,6643 & 73,286 & 1461,00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.7\columnwidth,height=5.5cm,xlabel={$h$ (m)},ylabel={$Q$ (mL/s)},grid=major,
+  tick label style={font=\scriptsize},label style={font=\footnotesize},xmin=0.19,xmax=0.41]
+\addplot[blue,thick,domain=0.2:0.4]{9.16078*x};
+\addplot[only marks,mark=*,orange] coordinates{(0.2,1.8322)(0.3,2.7482)(0.4,3.6643)};
+\end{axis}
+\end{tikzpicture}
+\par\medskip
+\begin{tikzpicture}
+\begin{axis}[width=0.7\columnwidth,height=5.5cm,xlabel={$h$ (m)},ylabel={$f$ (tetes/s)},grid=major,
+  tick label style={font=\scriptsize},label style={font=\footnotesize},xmin=0.19,xmax=0.41]
+\addplot[green!50!black,thick,domain=0.2:0.4]{183.2157*x};
+\addplot[only marks,mark=*,orange] coordinates{(0.2,36.643)(0.3,54.965)(0.4,73.286)};
+\end{axis}
+\end{tikzpicture}
+\caption{Debit dan frekuensi tetesan teoritis terhadap ketinggian pada $r=1{,}50$ mm.}
+\label{fig:h}
+\end{figure}
+
+\subsection{Variasi Jari-jari}
+Dengan $h=0{,}30$ m, menaikkan $r$ dari 1,00 mm ke 1,50 mm menaikkan debit dari 0,5429 mL/s ke 2,7482 mL/s (Tabel~\ref{tab:vr}, Gambar~\ref{fig:r}). Rasionya sekitar 5,0625, sesuai dengan $(1{,}50/1{,}00)^4$. Kenaikan jari-jari 50\% dengan demikian menghasilkan kenaikan debit 406,25\% pada model ideal; kurva melengkung ke atas akibat ketergantungan pangkat empat.
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.1}
+\caption{Hasil Variasi Jari-jari ($h=0{,}30$ m, $\Delta P = 2958{,}30$ Pa)}
+\label{tab:vr}
+\centering
+\footnotesize
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$r$ (mm) & $Q$ (mL/s) & $f$ (tetes/s) & $Re$ \\
+\midrule
+1,00 & 0,5429 & 10,857 & 324,67 \\
+1,25 & 1,3253 & 26,507 & 634,11 \\
+1,50 & 2,7482 & 54,965 & 1095,75 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.7\columnwidth,height=5.5cm,xlabel={$r$ (mm)},ylabel={$Q$ (mL/s)},grid=major,
+  tick label style={font=\scriptsize},label style={font=\footnotesize}]
+\addplot[red!70!black,thick,domain=1:1.5]{2.748235*(x/1.5)^4};
+\addplot[only marks,mark=*,red!70!black] coordinates{(1.0,0.5429)(1.25,1.3253)(1.5,2.7482)};
+\end{axis}
+\end{tikzpicture}
+\par\medskip
+\begin{tikzpicture}
+\begin{axis}[width=0.7\columnwidth,height=5.5cm,xlabel={$r$ (mm)},ylabel={$f$ (tetes/s)},grid=major,
+  tick label style={font=\scriptsize},label style={font=\footnotesize}]
+\addplot[violet,thick,domain=1:1.5]{54.9647*(x/1.5)^4};
+\addplot[only marks,mark=*,violet] coordinates{(1.0,10.857)(1.25,26.507)(1.5,54.965)};
+\end{axis}
+\end{tikzpicture}
+\caption{Debit dan frekuensi tetesan teoritis terhadap jari-jari pada $h=0{,}30$ m. Sumbu vertikal tidak dimulai dari nol.}
+\label{fig:r}
+\end{figure}
+
+\subsection{Kombinasi $h$ dan $r$}
+Sembilan kombinasi parameter dirangkum pada Tabel~\ref{tab:komb} dan Gambar~\ref{fig:komb}. Debit minimum terjadi pada $h=0{,}20$ m dan $r=1{,}00$ mm (0,3619 mL/s), dan maksimum pada $h=0{,}40$ m dan $r=1{,}50$ mm (3,6643 mL/s). Rasionya sekitar 10,125, sesuai dengan $Q \propto h r^4$. Bilangan Reynolds berkisar dari 216,44 hingga 1461,00, seluruhnya di bawah 2300, sehingga asumsi laminar konsisten untuk semua kombinasi.
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.1}
+\caption{Hasil untuk Sembilan Kombinasi $h$ dan $r$}
+\label{tab:komb}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrrrrl@{}}
+\toprule
+$h$ (m) & $r$ (mm) & $Q$ (mL/s) & $f$ (tetes/s) & $Re$ & Rezim \\
+\midrule
+0,20 & 1,00 & 0,3619 & 7,238 & 216,44 & Laminar \\
+0,30 & 1,00 & 0,5429 & 10,857 & 324,67 & Laminar \\
+0,40 & 1,00 & 0,7238 & 14,476 & 432,89 & Laminar \\
+0,20 & 1,25 & 0,8836 & 17,671 & 422,74 & Laminar \\
+0,30 & 1,25 & 1,3253 & 26,507 & 634,11 & Laminar \\
+0,40 & 1,25 & 1,7671 & 35,343 & 845,49 & Laminar \\
+0,20 & 1,50 & 1,8322 & 36,643 & 730,50 & Laminar \\
+0,30 & 1,50 & 2,7482 & 54,965 & 1095,75 & Laminar \\
+0,40 & 1,50 & 3,6643 & 73,286 & 1461,00 & Laminar \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.7\columnwidth,height=6.5cm,xlabel={$h$ (m)},ylabel={$Q$ (mL/s)},grid=major,
+  tick label style={font=\scriptsize},label style={font=\footnotesize},
+  legend style={font=\scriptsize,at={(0.03,0.97)},anchor=north west},xmin=0.19,xmax=0.41]
+\addplot[blue,thick,mark=*,mark size=1.5pt] coordinates{(0.2,0.3619)(0.3,0.5429)(0.4,0.7238)};
+\addplot[orange,thick,mark=*,mark size=1.5pt] coordinates{(0.2,0.8836)(0.3,1.3253)(0.4,1.7671)};
+\addplot[green!50!black,thick,mark=*,mark size=1.5pt] coordinates{(0.2,1.8322)(0.3,2.7482)(0.4,3.6643)};
+\legend{$r=1{,}00$ mm,$r=1{,}25$ mm,$r=1{,}50$ mm}
+\end{axis}
+\end{tikzpicture}
+\caption{Debit terhadap ketinggian untuk tiga jari-jari selang.}
+\label{fig:komb}
+\end{figure}
+
+\subsection{Sensitivitas Relatif}
+Untuk model $Q = K h r^4$, dengan $K$ menggabungkan parameter kontrol, sensitivitas relatif didefinisikan sebagai
+\begin{equation}
+  S_x = \frac{x}{Q}\frac{\partial Q}{\partial x},
+\end{equation}
+sehingga $S_h = 1$ dan $S_r = 4$. Perubahan relatif $h$ sebesar 1\% mengubah $Q$ sekitar 1\%, sedangkan perubahan relatif $r$ sebesar 1\% mengubah $Q$ sekitar 4\%. Debit dengan demikian relatif lebih sensitif terhadap jari-jari daripada terhadap ketinggian.
+
+\subsection{Profil Kecepatan}
+Profil kecepatan mengikuti Pers.~\eqref{eq:profil}: parabola dengan kecepatan maksimum di pusat dan nol di dinding (Gambar~\ref{fig:profil}). Kecepatan maksimum adalah dua kali kecepatan rata-rata: 0,3456; 0,5400; dan 0,7776 m/s untuk $r$ = 1,00; 1,25; dan 1,50 mm (kecepatan rata-rata 0,1728; 0,2700; dan 0,3888 m/s).
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.7\columnwidth,height=6.5cm,xlabel={koordinat transversal $x$ (mm)},ylabel={$u$ (m/s)},grid=major,
+  tick label style={font=\scriptsize},label style={font=\footnotesize},
+  legend style={font=\scriptsize,at={(0.97,0.97)},anchor=north east},ymin=0]
+\addplot[blue,thick,domain=-1:1,samples=60]{0.3456*(1-x^2/1)};
+\addplot[orange,thick,domain=-1.25:1.25,samples=60]{0.54*(1-x^2/1.5625)};
+\addplot[green!50!black,thick,domain=-1.5:1.5,samples=60]{0.7776*(1-x^2/2.25)};
+\legend{$r=1{,}00$ mm,$r=1{,}25$ mm,$r=1{,}50$ mm}
+\end{axis}
+\end{tikzpicture}
+\caption{Distribusi kecepatan pada penampang selang untuk $h=0{,}30$ m.}
+\label{fig:profil}
+\end{figure}
+
+\subsection{Keterbatasan Model}
+Pada kasus acuan, frekuensi teoritis sekitar 55 tetes/s sangat tinggi jika dibaca sebagai laju tetesan set infus nyata. Hal ini menunjukkan bahwa model selang tunggal ideal mengabaikan hambatan komponen lain (klem rol, filter, konektor, ruang tetes, kateter), penyempitan perangkat \cite{elad}, dan dinamika pembentukan tetesan. Volume tetes nominal juga bukan nilai terukur. Karena tidak ada data pengukuran independen, galat model terhadap kondisi fisis belum dapat dihitung; rumus
+\begin{equation}
+  \text{Galat (\%)} = \frac{|Q_\text{model} - Q_\text{ukur}|}{Q_\text{ukur}}\times 100\%
+\end{equation}
+baru berlaku setelah $Q_\text{ukur}$ tersedia. Keluaran simulasi tidak boleh diperlakukan sebagai data eksperimen maupun ditafsirkan sebagai prediksi klinis.
+
+% =====================================================================
+\section{Kaitan dengan Instrumentasi: Pengukuran Frekuensi Tetesan Konseptual}
+Bagian ini adalah \textbf{rancangan konseptual}; belum ada perangkat keras yang dibangun, dikalibrasi, atau diuji.
+
+\subsection{Prinsip Penginderaan Optik}
+Rancangan memakai sensor optik inframerah nonkontak: tetesan melewati celah cahaya antara pemancar (LED IR) dan penerima (fotodioda). Terhalangnya berkas cahaya mengubah arus fotodioda, yang dikonversi menjadi tegangan oleh penguat transimpedansi (I/V). Komparator dengan histeresis kemudian membentuk pulsa digital sambil menekan pulsa palsu akibat derau. Mikrokontroler mendeteksi tepi pulsa dan menghitung periode serta frekuensi. Umar dkk.\ \cite{umar} melaporkan rancangan serupa dengan LED BPV10NF dan fotodioda BPW34, diuji pada 1--10 Hz dengan ukuran tetes 0,05 mL dan 0,0167 mL. Sardana dkk.\ \cite{sardana} memakai pasangan inframerah OSRAM SFH 4554 / SFH 203 pada 850 nm dan membahas pengaruh cahaya sekitar.
+
+Gambar~\ref{fig:sensor} memperlihatkan penempatan sensor di sekitar ruang tetes dan deret pulsa yang dihasilkan, dan Gambar~\ref{fig:blok} memperlihatkan rantai sinyal lengkap.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.75\columnwidth]{sensor_optik.png}
+\caption{Penginderaan tetesan optik konseptual: tetesan yang jatuh menghalangi berkas antara pemancar (kiri) dan fotodioda (kanan), menghasilkan pulsa pada sinyal keluaran. Selang waktu antarpulsa memberikan periode $T$ dan frekuensi tetesan $f=1/T$. Berkas digambar merah sebagai ilustrasi; rancangan yang diusulkan memakai LED inframerah. Sumber gambar: [ilustrasi penulis / kredit].}
+\label{fig:sensor}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[>=stealth,node distance=0.35cm,
+  blk/.style={draw,rectangle,minimum height=0.8cm,minimum width=1.4cm,align=center,font=\scriptsize}]
+  \node[blk] (a) {LED IR};
+  \node[blk,right=of a] (b) {Celah\\optik};
+  \node[blk,right=of b] (c) {Foto-\\dioda};
+  \node[blk,below=0.9cm of a] (d) {Penguat\\I/V};
+  \node[blk,right=of d] (e) {Komparator\\histeresis};
+  \node[blk,right=of e] (f) {Mikro-\\kontroler};
+  \node[blk,below=0.6cm of f] (g) {Tampilan /\\pencatat data};
+  \draw[->] (a)--(b);
+  \draw[->] (b)--(c);
+  \draw[->] (c.south)--++(0,-0.35)-|(d.north);
+  \draw[->] (d)--(e);
+  \draw[->] (e)--(f);
+  \draw[->] (f)--(g);
+  \draw[->] ([yshift=0.7cm]b.north)--(b.north) node[above,pos=0,font=\scriptsize]{tetesan};
+\end{tikzpicture}
+\caption{Rantai pengukuran konseptual dari tetesan hingga pencatatan data.}
+\label{fig:blok}
+\end{figure}
+
+\subsection{Perhitungan Frekuensi dari Sensor}
+Jika dua tetesan terdeteksi pada $t_1$ dan $t_2$, periode antartetes adalah $T = t_2 - t_1$ dan $f_\text{ukur} = 1/T$. Untuk $n$ tetesan, periode rata-ratanya
+\begin{equation}
+  \bar{T} = \frac{t_n - t_1}{n-1}, \qquad f_\text{ukur} = \frac{1}{\bar{T}}.
+\end{equation}
+Frekuensi ini dapat dibandingkan dengan $f_\text{teori}=Q/V_d$ hanya jika definisi kejadian tetes dan kondisi pengukuran konsisten.
+
+\subsection{Rentang dan Resolusi Waktu}
+Frekuensi teoritis pada sembilan kombinasi berkisar dari 7,238 hingga 73,286 tetes/s, sehingga periode minimum $T_\text{min} = 1/73{,}286 \approx 13{,}64$ ms. Sebagai target awal, resolusi pewaktu 0,1 ms memberikan rasio kuantisasi sekitar $0{,}1/13{,}64\times100\% = 0{,}73\%$ dari periode terpendek; ini hanya memperkirakan kontribusi pewaktu, bukan akurasi sistem secara keseluruhan. Umar dkk.\ \cite{umar} menyatakan bahwa elektronik sebaiknya merespons sekitar sepuluh kali lebih cepat daripada frekuensi tetesan maksimum; untuk 73,286 Hz ini berarti laju respons internal minimal sekitar 733 Hz. Ini merupakan target rancangan yang masih perlu diuji.
+
+\subsection{Sumber Bias dan Mitigasi}
+Sumber gangguan utama dan mitigasi konseptualnya dirangkum pada Tabel~\ref{tab:bias}.
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.1}
+\caption{Sumber Galat dan Mitigasi Konseptual}
+\label{tab:bias}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{4.5cm}p{9cm}@{}}
+\toprule
+Sumber gangguan & Mitigasi \\
+\midrule
+Cahaya sekitar & Rumah sensor tertutup; kalibrasi garis dasar \\
+Ketidaksejajaran pemancar--penerima & Dudukan mekanis yang stabil \\
+Tetesan menempel di dinding & Kalibrasi dan pemeriksaan pola pulsa \\
+Gelembung / benda asing & Penyaringan digital; pemeriksaan interval \\
+Derau dan \textit{ringing} & Penguat transimpedansi; histeresis komparator \\
+Variasi ukuran tetes & Kalibrasi faktor tetes atau ukur volume secara independen \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Jika volume tetes diketahui, $Q_\text{ukur} = f_\text{ukur} V_d$. Namun, karena sensor hanya menghitung kejadian tetes, nilai ini tetap merupakan estimasi berdasarkan faktor tetes nominal. Validasi independen terhadap debit memerlukan pengukuran volume atau massa cairan yang tertampung selama selang waktu tertentu.
+
+% =====================================================================
+\section{Kesimpulan}
+Penelitian ini memodelkan aliran infus gravitasi ideal dengan tekanan hidrostatik dan persamaan Hagen--Poiseuille, dengan model utama $Q = \pi\rho g h r^4/(8\mu L)$ dan $f = Q/V_d$. Program Python telah diverifikasi terhadap perhitungan manual untuk kasus acuan ($Q = 2{,}748$ mL/s; $f = 54{,}96$ tetes/s; $Re = 1095{,}75$), dan seluruh sembilan kombinasi parameter memenuhi pemeriksaan awal aliran laminar ($Re_\text{maks} = 1461$). Eksperimen numerik menegaskan $Q\propto h$ dan $Q\propto r^4$, dengan sensitivitas relatif $S_h=1$ dan $S_r=4$. Frekuensi tetesan teoritis yang tinggi mencerminkan keterbatasan model selang tunggal dan tidak boleh dibaca sebagai prediksi klinis. Rancangan sensor optik inframerah yang diusulkan menunjukkan bagaimana frekuensi tetesan dapat diukur, tetapi resolusi, bias, dan rentang operasinya harus diuji sebelum klaim kinerja apa pun dibuat.
+
+\textbf{Pekerjaan lanjutan:} (i) memastikan panjang, diameter dalam, dan faktor tetes berasal dari satu produk yang sama; (ii) menyelaraskan suhu untuk $\rho$ dan $\mu$ dengan sumber primer; (iii) melakukan pengukuran eksperimen independen untuk menghitung galat; dan (iv) bila prototipe dibangun, menguji rentang frekuensi, kalibrasi, resolusi waktu, bias, dan deteksi pulsa palsu.
+
+\section*{Pernyataan Penggunaan}
+Model dan rancangan dalam makalah ini merupakan penyederhanaan akademik untuk pembelajaran mekanika fluida. Model ini bukan representasi lengkap perangkat infus klinis dan tidak boleh dipakai untuk menentukan atau mengatur laju maupun dosis infus pasien.
+
+% =====================================================================
+\appendices
+\section{Kode Sumber Python (\texttt{simulasi\_infus.py})}
+Kode sumber yang sama juga disediakan sebagai berkas terpisah, \texttt{simulasi\_infus.py}.
+
+\begin{lstlisting}
+"""
+Simulasi Aliran dan Tetesan Cairan Infus (Tahap 4)
+Proyek Fisika Terapan - Mekanika Fluida
+
+Model ideal:
+dP = rho * g * h
+Q = pi * r^4 * dP / (8 * mu * L) (Hagen-Poiseuille)
+f = Q / Vd
+v = Q / (pi * r^2)
+Re = rho * v * (2r) / mu
+
+Cara menjalankan:
+pip install numpy pandas matplotlib
+python simulasi_infus.py
+
+Keluaran disimpan di folder "hasil_simulasi" (CSV dan PNG).
+
+BATAS MODEL: model pipa tunggal ideal untuk pembelajaran. Bukan panduan
+pengaturan laju atau dosis infus pasien.
+"""
+
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+# ============================================================
+# 1. PARAMETER INPUT (ubah di sini)
+# ============================================================
+G = 9.81 # percepatan gravitasi (m/s^2)
+RHO = 1005.2 # massa jenis NaCl 0,9% (kg/m^3)
+MU = 0.00107 # viskositas dinamis (Pa.s)
+L = 2.00 # panjang selang (m)
+VD = 5e-8 # volume satu tetes (m^3), faktor tetes 20 tetes/mL
+
+H_ACUAN = 0.30 # m
+R_ACUAN = 1.50e-3 # m
+VARIASI_H = [0.20, 0.30, 0.40] # m
+VARIASI_R = [1.00e-3, 1.25e-3, 1.50e-3] # m
+
+FOLDER_HASIL = Path("hasil_simulasi")
+TAMPILKAN_GRAFIK = True # False jika hanya ingin menyimpan PNG
+
+
+# ============================================================
+# 2. FUNGSI PERHITUNGAN
+# ============================================================
+def tekanan_hidrostatik(rho, g, h):
+    """Tekanan pendorong (Pa)."""
+    return rho * g * h
+
+
+def debit(r, dP, mu, L):
+    """Debit aliran Hagen-Poiseuille (m^3/s)."""
+    return np.pi * r**4 * dP / (8 * mu * L)
+
+
+def kecepatan_rata(Q, r):
+    """Kecepatan rata-rata (m/s)."""
+    return Q / (np.pi * r**2)
+
+
+def reynolds(rho, v, r, mu):
+    """Bilangan Reynolds."""
+    return rho * v * (2 * r) / mu
+
+
+def frekuensi_tetes(Q, Vd):
+    """Frekuensi tetesan teoritis (tetes/s)."""
+    return Q / Vd
+
+
+def rezim_aliran(Re):
+    """Pedoman praktis rezim aliran dalam pipa."""
+    if Re < 2300:
+        return "Laminar"
+    if Re <= 4000:
+        return "Transisi"
+    return "Turbulen"
+
+
+def validasi_input(**parameter):
+    """Menolak parameter bernilai nol, negatif, atau tidak berhingga."""
+    for nama, nilai in parameter.items():
+        if not np.all(np.isfinite(nilai)) or np.any(np.asarray(nilai) <= 0):
+            raise ValueError(f"Parameter '{nama}' harus bernilai positif: {nilai}")
+
+
+def simulasi(h, r):
+    """Menghitung seluruh besaran untuk satu pasangan h dan r."""
+    validasi_input(h=h, r=r, rho=RHO, g=G, mu=MU, L=L, Vd=VD)
+    dP = tekanan_hidrostatik(RHO, G, h)
+    Q = debit(r, dP, MU, L)
+    v = kecepatan_rata(Q, r)
+    Re = reynolds(RHO, v, r, MU)
+    return {
+        "h (m)": h,
+        "r (mm)": r * 1000,
+        "dP (Pa)": dP,
+        "Q (m^3/s)": Q,
+        "Q (mL/s)": Q * 1e6,
+        "v (m/s)": v,
+        "Re": Re,
+        "f (tetes/s)": frekuensi_tetes(Q, VD),
+        "Rezim": rezim_aliran(Re),
+    }
+
+
+def tabel_skenario(daftar_h, daftar_r):
+    """Tabel hasil untuk semua kombinasi h dan r."""
+    return pd.DataFrame([simulasi(h, r) for r in daftar_r for h in daftar_h])
+
+
+def cetak_tabel(judul, df):
+    format_kolom = {
+        "h (m)": "{:.2f}".format,
+        "r (mm)": "{:.2f}".format,
+        "dP (Pa)": "{:.2f}".format,
+        "Q (m^3/s)": "{:.3e}".format,
+        "Q (mL/s)": "{:.3f}".format,
+        "v (m/s)": "{:.4f}".format,
+        "Re": "{:.2f}".format,
+        "f (tetes/s)": "{:.2f}".format,
+    }
+    print(f"\n=== {judul} ===")
+    print(df.to_string(index=False, formatters=format_kolom))
+
+
+# ============================================================
+# 3. VERIFIKASI PROGRAM
+# ============================================================
+def verifikasi():
+    """Mencocokkan program dengan perhitungan acuan dan sifat model."""
+    acuan = simulasi(0.30, 1.50e-3)
+    uji = [
+        ("Q acuan = 2,748 mL/s", np.isclose(acuan["Q (mL/s)"], 2.748, atol=0.002)),
+        ("Re acuan = 1095,75", np.isclose(acuan["Re"], 1095.75, atol=0.5)),
+        ("f acuan = 54,96 tetes/s", np.isclose(acuan["f (tetes/s)"], 54.96, atol=0.02)),
+        ("h 2x -> Q 2x",
+         np.isclose(simulasi(0.40, R_ACUAN)["Q (mL/s)"]
+                    / simulasi(0.20, R_ACUAN)["Q (mL/s)"], 2.0)),
+        ("r 1,5x -> Q 1,5^4x",
+         np.isclose(simulasi(H_ACUAN, 1.50e-3)["Q (mL/s)"]
+                    / simulasi(H_ACUAN, 1.00e-3)["Q (mL/s)"], 1.5**4)),
+    ]
+    print("\n=== Verifikasi (parameter dokumen) ===")
+    for nama, lolos in uji:
+        print(f"[{'LOLOS' if lolos else 'BEDA '}] {nama}")
+    print("Catatan: tiga uji pertama akan BEDA jika parameter kontrol diubah.")
+
+
+# ============================================================
+# 4. GRAFIK
+# ============================================================
+def simpan(fig, nama):
+    fig.tight_layout()
+    fig.savefig(FOLDER_HASIL / nama, dpi=200)
+
+
+def grafik_variasi_h():
+    h = np.linspace(min(VARIASI_H), max(VARIASI_H), 200)
+    Q = debit(R_ACUAN, tekanan_hidrostatik(RHO, G, h), MU, L)
+    titik = tabel_skenario(VARIASI_H, [R_ACUAN])
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
+    ax1.plot(h, Q * 1e6)
+    ax1.plot(titik["h (m)"], titik["Q (mL/s)"], "o")
+    ax1.set(title="Debit terhadap ketinggian", xlabel="h (m)", ylabel="Q (mL/s)")
+    ax2.plot(h, frekuensi_tetes(Q, VD), color="tab:green")
+    ax2.plot(titik["h (m)"], titik["f (tetes/s)"], "o", color="tab:green")
+    ax2.set(title="Frekuensi tetesan teoritis", xlabel="h (m)", ylabel="f (tetes/s)")
+    for ax in (ax1, ax2):
+        ax.grid(alpha=0.3)
+    fig.suptitle(f"Variasi h (r = {R_ACUAN * 1000:.2f} mm)")
+    simpan(fig, "grafik_variasi_h.png")
+
+
+def grafik_variasi_r():
+    r = np.linspace(min(VARIASI_R), max(VARIASI_R), 200)
+    Q = debit(r, tekanan_hidrostatik(RHO, G, H_ACUAN), MU, L)
+    titik = tabel_skenario([H_ACUAN], VARIASI_R)
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
+    ax1.plot(r * 1000, Q * 1e6, color="tab:red")
+    ax1.plot(titik["r (mm)"], titik["Q (mL/s)"], "o", color="tab:red")
+    ax1.set(title="Debit terhadap jari-jari", xlabel="r (mm)", ylabel="Q (mL/s)")
+    ax2.plot(r * 1000, frekuensi_tetes(Q, VD), color="tab:purple")
+    ax2.plot(titik["r (mm)"], titik["f (tetes/s)"], "o", color="tab:purple")
+    ax2.set(title="Frekuensi tetesan teoritis", xlabel="r (mm)", ylabel="f (tetes/s)")
+    for ax in (ax1, ax2):
+        ax.grid(alpha=0.3)
+    fig.suptitle(f"Variasi r (h = {H_ACUAN:.2f} m)")
+    simpan(fig, "grafik_variasi_r.png")
+
+
+def grafik_profil_kecepatan():
+    """u(s) = dP / (4 mu L) * (r^2 - s^2)"""
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    dP = tekanan_hidrostatik(RHO, G, H_ACUAN)
+    for r in VARIASI_R:
+        s = np.linspace(-r, r, 200)
+        u = dP / (4 * MU * L) * (r**2 - s**2)
+        ax.plot(s * 1000, u, label=f"r = {r * 1000:.2f} mm")
+    ax.set(title=f"Profil kecepatan (h = {H_ACUAN:.2f} m)",
+           xlabel="posisi radial s (mm)", ylabel="u (m/s)")
+    ax.grid(alpha=0.3)
+    ax.legend()
+    simpan(fig, "grafik_profil_kecepatan.png")
+
+
+# ============================================================
+# 5. PROGRAM UTAMA
+# ============================================================
+def main():
+    FOLDER_HASIL.mkdir(exist_ok=True)
+
+    skenario = {
+        "kasus_acuan": ("Kasus acuan", tabel_skenario([H_ACUAN], [R_ACUAN])),
+        "variasi_h": ("Variasi h (r tetap)", tabel_skenario(VARIASI_H, [R_ACUAN])),
+        "variasi_r": ("Variasi r (h tetap)", tabel_skenario([H_ACUAN], VARIASI_R)),
+        "kombinasi": ("Kombinasi h dan r", tabel_skenario(VARIASI_H, VARIASI_R)),
+    }
+    for nama_file, (judul, df) in skenario.items():
+        cetak_tabel(judul, df)
+        df.to_csv(FOLDER_HASIL / f"{nama_file}.csv", index=False)
+
+    Re_maks = skenario["kombinasi"][1]["Re"].max()
+    print(f"\nRe maksimum: {Re_maks:.0f} ({rezim_aliran(Re_maks)})")
+
+    verifikasi()
+    grafik_variasi_h()
+    grafik_variasi_r()
+    grafik_profil_kecepatan()
+
+    print(f"\nHasil tersimpan di folder: {FOLDER_HASIL.resolve()}")
+    print("Hasil adalah model ideal, bukan prediksi klinis.")
+
+    if TAMPILKAN_GRAFIK:
+        plt.show()
+
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+
+% =====================================================================
+\begin{thebibliography}{99}
+\bibitem{simon} N.~Simon, B.~D\'ecaudin, D.~Lannoy, C.~Barth\'el\'emy, M.~Lemdani, and P.~Odou, ``Mathematical and physical model of gravity-fed infusion outflow: application to soft-bag-packed solutions,'' \textit{Eur.\ J.\ Drug Metab.\ Pharmacokinet.}, vol.~36, pp.~197--203, 2011. doi:10.1007/s13318-011-0062-9.
+\bibitem{ko} E.~Ko, Y.~J.~Song, K.~Choe, Y.~Park, S.~Yang, and C.~H.~Lim, ``The effects of intravenous fluid viscosity on the accuracy of intravenous infusion flow regulators,'' \textit{J.\ Korean Med.\ Sci.}, vol.~37, no.~9, e71, 2022. doi:10.3346/jkms.2022.37.e71.
+\bibitem{jayanthi} N.~V.~G.~Jayanthi and H.~V.~Dabke, ``The effect of IV cannula length on the rate of infusion,'' \textit{Injury}, vol.~37, no.~1, pp.~41--45, 2006. doi:10.1016/j.injury.2005.09.001.
+\bibitem{elad} D.~Elad, U.~Zaretsky, and O.~Heller, ``Hydrodynamic evaluation of intravenous infusion systems,'' \textit{Ann.\ Emerg.\ Med.}, vol.~23, no.~3, pp.~457--463, 1994. doi:10.1016/S0196-0644(94)70063-X.
+\bibitem{fda} U.S.\ Food and Drug Administration, ``510(k) comparison document containing infusion-set dimensions and 20 gtt/mL drop factor,'' 2025. [Online]. Available: \url{https://www.accessdata.fda.gov/cdrh_docs/pdf25/K251814.pdf}
+\bibitem{chempur} Chempur, ``Sodium chloride solution 0.9\%: product catalogue/specification.'' [Online]. Available: \url{https://chempur.pl/wp-content/uploads/2022/06/KatalogEN.pdf}
+\bibitem{umar} L.~Umar, V.~A.~Rosandi, R.~N.~Setiadi, and Zulharman, ``Intravenous infusion dosing system for volume control based on signal periodic measurement,'' \textit{Spektra: Jurnal Fisika dan Aplikasinya}, vol.~7, no.~2, pp.~93--102, 2022. doi:10.21009/SPEKTRA.072.04.
+\bibitem{sardana} P.~Sardana, M.~Kalra, and A.~Sardana, ``Design, fabrication, and testing of an internet connected intravenous drip monitoring device,'' \textit{J.\ Sens.\ Actuator Netw.}, vol.~8, no.~1, 2, 2019. doi:10.3390/jsan8010002.
+\end{thebibliography}
+
+\end{document}
