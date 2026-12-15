@@ -32,8 +32,8 @@ simulasi-infus-gravitasi/
 ├── simulasi_infus.py          # program simulasi
 ├── hasil_simulasi/            # keluaran program (CSV dan grafik PNG)
 └── paper/
-    ├── laporan_infus_en.tex   # laporan format jurnal (LaTeX)
-    ├── laporan_infus_en.pdf   # hasil kompilasi laporan
+    ├── laporan_infus_id.tex   # laporan format jurnal (LaTeX)
+    ├── Meklu_Fister FIX.pdf   # hasil kompilasi laporan
     ├── infus_set.png          # gambar-gambar yang dipakai laporan
     ├── drip_chamber.png
     └── sensor_optik.png
